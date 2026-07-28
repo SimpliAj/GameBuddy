@@ -6,6 +6,8 @@
 
 # SteamBuddy Chrome Extension
 
+Chrome Store: https://chromewebstore.google.com/detail/steambuddy/blndmimoddockojkaopkklogifpgjcjc?authuser=0&hl=de
+
 ## Overview
 SteamBuddy is a Chrome extension designed to enhance your Steam experience. It redirects Steam Store game links (including PatchBot redirects) to open directly in the Steam client with an optional toggle. Shows free games & DLCs in Steam.
 
