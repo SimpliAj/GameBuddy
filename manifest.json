@@ -5,12 +5,10 @@
   "version": "2.0",
   "description": "Opens Steam links in the Steam client and auto-claims free games from Steam, Epic Games and GOG.",
   "permissions": [
-    "activeTab",
     "scripting",
     "webNavigation",
     "storage",
     "alarms",
-    "tabs",
     "notifications"
   ],
   "host_permissions": [
