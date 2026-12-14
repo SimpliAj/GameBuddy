@@ -1,12 +1,12 @@
-# Privacy Policy – SteamBuddy
+# Privacy Policy – GameBuddy
 
-**Last updated:** July 22, 2026
+**Last updated:** December 14, 2026
 
-SteamBuddy is a browser extension that helps users automate claiming free games from Steam and Epic Games Store and redirects Steam Store links to open in the Steam client.
+GameBuddy (formerly SteamBuddy) is a browser extension that claims free games on Steam, Epic Games and GOG for the user, lists the games that are free right now, and opens Steam Store links in the Steam client.
 
 ## Data Collection
 
-SteamBuddy does **not** collect, store, sell, or share personally identifiable information.
+GameBuddy has no server. The developer does **not** collect, receive, sell or share any data.
 
 The extension does not collect:
 
@@ -20,37 +20,39 @@ The extension does not collect:
 
 ## Website Access
 
-SteamBuddy requires access to supported websites in order to:
+GameBuddy needs access to websites in order to:
 
-* Detect Steam and Epic Games Store pages.
-* Automate user-requested actions.
-* Redirect Steam Store links to the Steam desktop client.
-* Provide extension functionality on supported websites.
+* Open Steam Store links in the Steam desktop client.
+* Show a review chip on Steam game pages.
+* Read the free games offered by Steam, Epic Games and GOG.
+* Claim free games in background tabs on store.steampowered.com, store.epicgames.com, www.epicgames.com and www.gog.com, using the user's own signed-in session.
 
-The extension may read page content that is necessary to perform these functions. This information is processed locally within the user's browser and is not transmitted to the developer.
+The extension reads only the page content needed for these tasks. It is processed in the user's browser and never sent to the developer. GameBuddy never reads or stores passwords.
 
-## Local Storage
+## Stored Data
 
-SteamBuddy uses the Chrome Storage API to store extension settings and user preferences locally on the user's device.
+GameBuddy uses the Chrome Storage API to keep its settings, the list of claimed games (title, store, link, picture, price and date) and each store's sign-in status (signed in or not).
 
-No personal information is stored.
+If the user is signed in to Chrome with sync turned on, these settings and the list of claimed games are also kept in Chrome's sync storage, so they appear on the user's other computers. This data is stored by Google as part of the user's Chrome profile and is not accessible to the developer.
 
 ## Notifications
 
-SteamBuddy may display browser notifications related to extension actions, such as successful completion of automated tasks.
+GameBuddy may show browser notifications, for example when a game was claimed or when the user needs to sign in to a store.
+
+## Discord
+
+If, and only if, the user enters a Discord webhook URL, GameBuddy posts claimed games (title, store, price, picture, link) and claim problems to that webhook, and sets the webhook's name and picture to GameBuddy's. Nothing else is sent to Discord.
 
 ## Remote Services
 
-SteamBuddy does not execute remotely hosted code.
-
-If the extension communicates with Steam, Epic Games, Discord, or other external services, it does so only to provide its intended functionality. No personal information is collected or sold by the developer.
+GameBuddy does not execute remotely hosted code. It contacts Steam, Epic Games and GOG to list and claim free games, and Discord only as described above.
 
 ## Data Sharing
 
-SteamBuddy does not sell, rent, or transfer user data to third parties.
+GameBuddy does not sell, rent or transfer user data to third parties.
 
 ## Contact
 
 For questions regarding this Privacy Policy, please open an issue on the project's GitHub repository:
 
-https://github.com/SimpliAj/SteamBuddy
+https://github.com/SimpliAj/GameBuddy

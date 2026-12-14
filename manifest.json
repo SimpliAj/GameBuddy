@@ -1,8 +1,9 @@
 {
   "manifest_version": 3,
-  "name": "SteamBuddy",
-  "version": "1.1",
-  "description": "Auto-claim free games from Steam and Epic Games Store. Redirects Steam Store links to open in the Steam client.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr27KGiuCip2NbVlOaBeesdhNt22m8wwKnPJLnUEfw3eWgM6KnYuZBmpiomRSp96Tgt6QUyme908N0RsJGZgitkl2judCc+HK7lmZ3mrF+CbFTMAlDYedFR6xyYdekx/UTUEytVOdF0iuwPLYLIfa4MF30K1SLVtWxDSqksed2IPOVvvYkOxn0AtNstWKfYtArfWvquUWM9LMRkYyM/2LnlqfrwvKEwVOq4mZl1k4JJsmtS90A1W9FgbmlsyvQQxT057CQum8lhW+1ursZim4cWZPotVtjmMHLgFJSDi942+lri1m0ryCmRt9FS0yvzZODGnrFRMqpIhn1BHcJrzsCQIDAQAB",
+  "name": "GameBuddy",
+  "version": "2.0",
+  "description": "Opens Steam links in the Steam client and auto-claims free games from Steam, Epic Games and GOG.",
   "permissions": [
     "activeTab",
     "scripting",
@@ -13,19 +14,62 @@
     "notifications"
   ],
   "host_permissions": [
-    "https://store.steampowered.com/*",
-    "https://store.epicgames.com/*",
-    "https://discordapp.com/*",
-    "https://discord.com/*"
+    "<all_urls>"
   ],
   "content_scripts": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["content.js"]
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "content.js"
+      ]
+    },
+    {
+      "matches": [
+        "https://store.steampowered.com/*"
+      ],
+      "js": [
+        "claimer/worker-common.js",
+        "claimer/steam-worker.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://store.epicgames.com/*"
+      ],
+      "js": [
+        "claimer/worker-common.js",
+        "claimer/epic-worker.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.gog.com/*"
+      ],
+      "js": [
+        "claimer/worker-common.js",
+        "claimer/gog-worker.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://www.epicgames.com/*"
+      ],
+      "js": [
+        "claimer/worker-common.js",
+        "claimer/epic-checkout.js"
+      ],
+      "all_frames": true,
+      "run_at": "document_idle"
     }
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   },
   "action": {
     "default_popup": "popup.html",

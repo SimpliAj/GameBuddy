@@ -2,129 +2,93 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SteamBuddy Help & Features</title>
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <style>
-    body { background-color: #1f2937; color: #f9fafb; }
-    .section { margin-bottom: 2rem; }
-    .feature-icon { font-size: 2rem; margin-right: 1rem; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GameBuddy help</title>
+  <link rel="stylesheet" href="help.css">
+  <script src="help.js" defer></script>
 </head>
-<body class="font-sans p-8 max-w-4xl mx-auto">
-  <div class="bg-gray-800 rounded-lg shadow-lg p-6">
-    <div class="flex items-center mb-6">
-      <h1 class="text-3xl font-bold text-gray-100">SteamBuddy Help & Features</h1>
-    </div>
+<body>
+  <header>
+    <img src="OIS.png" alt="">
+    <h1><span class="product-name">GameBuddy</span> help</h1>
+    <a class="discord" href="https://discord.gg/VXhStGKrWu" target="_blank">Questions or bugs? Ask on Discord</a>
+  </header>
 
-    <p class="text-gray-300 mb-6">Welcome to SteamBuddy! This extension automatically claims free games from Steam and Epic Games Store. Below, you'll find explanations for all features.</p>
+  <main>
+    <p class="intro">GameBuddy collects free games for you on Steam, Epic Games and GOG, shows what is free right now and what you saved, and adds a few helpers to the Steam store.</p>
 
-    <!-- Feature 1: Auto-Claim Steam -->
-    <div class="section bg-gray-700 p-4 rounded-md">
-      <h2 class="text-xl font-semibold mb-2 flex items-center">
-        <span class="feature-icon">🎮</span>
-        Steam Auto-Claim
-      </h2>
-      <p class="text-gray-300 mb-2">Automatically finds and claims all free games from Steam Store based on your schedule.</p>
-      <ul class="list-disc pl-6 text-sm text-gray-400 mb-2">
-        <li>Searches Steam Store for free games with -100% discount.</li>
-        <li>Skips games already in your library.</li>
-        <li>Supports multiple frequencies: Hourly, 6h, 12h, Daily, or On Browser Start.</li>
-        <li>Automatically handles age verification gates.</li>
-        <li>Discord notifications with game lists on success/failure.</li>
+    <nav class="toc">
+      <a href="#auto-claim">Auto-claim</a>
+      <a href="#popup">The popup</a>
+      <a href="#steam">Steam helpers</a>
+      <a href="#notifications">Notifications</a>
+      <a href="#trouble">When something doesn't work</a>
+    </nav>
+
+    <section id="auto-claim">
+      <h2>Auto-claim</h2>
+      <p>Turn it on in <b>Settings</b> and pick the stores. GameBuddy then checks for free games on its own and adds them to your accounts. <b>Claim now</b> on the Free now page starts a run right away.</p>
+      <h3>Before the first run</h3>
+      <p>Sign in to each store in this Chrome profile. GameBuddy claims with your own login and never sees your password. The coloured dots at the bottom of the Free now page show the sign-in state: green is signed in, red means you need to sign in (click it). <b>Check now</b> in Settings tests all three stores.</p>
+      <h3>What happens in each store</h3>
+      <dl>
+        <dt>Steam</dt>
+        <dd>Finds games that are 100% off and free to keep. A background Steam tab adds each one to your account the same way the "Add to Account" button does, then checks the game page to confirm it is in your library. Free DLC for a game you don't own is skipped by Steam.</dd>
+        <dt>Epic Games</dt>
+        <dd>Reads Epic's weekly free games. For each one a background tab opens the game page, presses <b>Get</b> and goes through the checkout. If Epic asks for a captcha or your date of birth, the tab comes to the front with a yellow bar: solve it and the claim continues by itself.</dd>
+        <dt>GOG</dt>
+        <dd>Claims the current GOG giveaway when one is running.</dd>
+      </dl>
+      <h3>Options</h3>
+      <ul>
+        <li><b>How often</b>: when Chrome starts, every 1, 6 or 12 hours, or daily. A computer that was asleep catches up when it wakes.</li>
+        <li><b>Only list games, don't claim</b>: GameBuddy shows the free games but leaves claiming to you.</li>
+        <li><b>Skip Steam games rated below</b>: ignores free Steam games with a lower share of positive reviews.</li>
       </ul>
-      <p class="text-sm text-yellow-400">Tip: Requires you to be logged into Steam Store.</p>
-    </div>
+      <p>Games already in your library are remembered and skipped. A game that could not be claimed is tried again after about 20 hours.</p>
+    </section>
 
-    <!-- Feature 2: Auto-Claim Epic Games -->
-    <div class="section bg-gray-700 p-4 rounded-md">
-      <h2 class="text-xl font-semibold mb-2 flex items-center">
-        <span class="feature-icon">🎮</span>
-        Epic Games Auto-Claim
-      </h2>
-      <p class="text-gray-300 mb-2">Automatically finds and claims all free games from Epic Games Store.</p>
-      <ul class="list-disc pl-6 text-sm text-gray-400 mb-2">
-        <li>Detects games marked as "Free Now".</li>
-        <li>Navigates to each game page and clicks claim.</li>
-        <li>Uses same schedule as Steam auto-claim.</li>
-        <li>Discord notifications with game lists on success/failure.</li>
-      </ul>
-      <p class="text-sm text-yellow-400">Tip: Requires you to be logged into Epic Games Store.</p>
-    </div>
+    <section id="popup">
+      <h2>The popup</h2>
+      <dl>
+        <dt>Free now</dt>
+        <dd>The current free game up top, the other free games below, and the next Epic game. "In library" means it is already on your account.</dd>
+        <dt>Claimed</dt>
+        <dd>Everything GameBuddy claimed for you, with the regular price of each game and the total you saved. New claims are marked until you open the popup again; the number on the toolbar icon counts them too.</dd>
+        <dt>Settings</dt>
+      </dl>
+    </section>
 
-    <!-- Feature 3: Redirect to Steam Client -->
-    <div class="section bg-gray-700 p-4 rounded-md">
-      <h2 class="text-xl font-semibold mb-2 flex items-center">
-        <span class="feature-icon">🚀</span>
-        Open in Steam Client (Redirect)
-      </h2>
-      <p class="text-gray-300 mb-2">Automatically redirects Steam Store links to open directly in the Steam client using the <code>steam://store/[APPID]</code> protocol.</p>
-      <ul class="list-disc pl-6 text-sm text-gray-400 mb-2">
-        <li>Works on game pages like <code>https://store.steampowered.com/app/12345/</code>.</li>
-        <li>Handles PatchBot redirects (e.g., affiliate links).</li>
-        <li>Toggle: Enable/disable via the main switch in the popup.</li>
-      </ul>
-      <p class="text-sm text-yellow-400">Tip: If Steam isn't running, it will launch the client.</p>
-    </div>
+    <section id="steam">
+      <h2>Steam helpers</h2>
+      <dl>
+        <dt>Open store links in the Steam app</dt>
+        <dd>Steam store links, also from PatchBot, open in the Steam client instead of the browser. The toolbar icon shows whether this is on.</dd>
+        <dt>Review summary under the title</dt>
+        <dd>Adds a small chip under the game title with the share of positive reviews. Hover it for the number of reviews.</dd>
+        <dt>Age check</dt>
+        <dd>Steam's age check is answered for you, so mature games open directly.</dd>
+      </dl>
+    </section>
 
-    <!-- Feature 4: Age Check Automation -->
-    <div class="section bg-gray-700 p-4 rounded-md">
-      <h2 class="text-xl font-semibold mb-2 flex items-center">
-        <span class="feature-icon">🛡️</span>
-        Auto Age Verification
-      </h2>
-      <p class="text-gray-300 mb-2">Bypasses Steam's age gate on mature-rated games by auto-filling a default birthdate (18+ years ago) and submitting the form.</p>
-      <ul class="list-disc pl-6 text-sm text-gray-400 mb-2">
-        <li>Triggers on pages like <code>https://store.steampowered.com/agecheck/app/[APPID]/</code>.</li>
-        <li>Sets: Day=1, Month=January, Year=Current Year - 18.</li>
-        <li>Always on when redirect is enabled.</li>
-      </ul>
-      <p class="text-sm text-yellow-400">Note: This is for convenience; ensure you're of legal age to view content.</p>
-    </div>
+    <section id="notifications">
+      <h2>Notifications</h2>
+      <p>Chrome shows a notification when games were claimed or when a store needs you (sign-in, captcha). To also get a message in Discord, paste a channel webhook into <b>Settings → Discord webhook</b> and press <b>Test</b>. In Discord: channel settings → Integrations → Webhooks → New webhook → Copy URL.</p>
+    </section>
 
-    <!-- Feature 5: Ratings Overview -->
-    <div class="section bg-gray-700 p-4 rounded-md">
-      <h2 class="text-xl font-semibold mb-2 flex items-center">
-        <span class="feature-icon">⭐</span>
-        Ratings Badge (Steam Reviews)
-      </h2>
-      <p class="text-gray-300 mb-2">Displays a purple badge below the game title showing Steam user review summary.</p>
-      <ul class="list-disc pl-6 text-sm text-gray-400 mb-2">
-        <li>Fetches recent reviews via Steam API.</li>
-        <li>Shows: Positive percentage, score description (e.g., "Very Positive"), and total review count.</li>
-        <li>Example: "Steam-Reviews: 85% Very Positive (12,345 Reviews)".</li>
-        <li>Toggle: Enable/disable in popup; reloads Steam tabs on change.</li>
-      </ul>
-      <p class="text-sm text-yellow-400">Fallback: "Not available" if data can't be loaded.</p>
-    </div>
-
-    <!-- Feature 6: Discord Integration -->
-    <div class="section bg-gray-700 p-4 rounded-md">
-      <h2 class="text-xl font-semibold mb-2 flex items-center">
-        <span class="feature-icon">💬</span>
-        Discord Webhook Notifications
-      </h2>
-      <p class="text-gray-300 mb-2">Sends a message to your Discord server whenever auto-claim runs, with the list of claimed games.</p>
-      <ul class="list-disc pl-6 text-sm text-gray-400 mb-2">
-        <li>Configure in Settings tab by entering a Discord Webhook URL.</li>
-        <li>Messages include game titles, color-coded by platform (Steam/Epic).</li>
-        <li>Sends both success messages (games claimed) and status messages (no games available).</li>
-        <li>Error notifications if auto-claim fails.</li>
-      </ul>
-      <p class="text-sm text-yellow-400">Tip: How to get a Discord Webhook URL: Right-click your channel → Edit Channel → Integrations → Webhooks → New Webhook</p>
-    </div>
-
-    <!-- Troubleshooting -->
-    <div class="section bg-gray-600 p-4 rounded-md">
-      <h2 class="text-xl font-semibold mb-2">Troubleshooting</h2>
-      <ul class="list-disc pl-6 text-sm text-gray-400">
-        <li>Auto-claim not working? Ensure you're logged into Steam and/or Epic Games Store.</li>
-        <li>Discord messages not sent? Check your webhook URL is correct and not expired.</li>
-        <li>Redirects not working? Ensure Steam client is installed and the main toggle is ON.</li>
-        <li>Check browser console (F12) for detailed error messages.</li>
-      </ul>
-      <p class="text-sm text-yellow-400 mt-2">Having issues? Open an issue on GitHub!</p>
-    </div>
-  </div>
+    <section id="trouble">
+      <h2>When something doesn't work</h2>
+      <dl>
+        <dt>A store dot is red</dt>
+        <dd>Click it, sign in, then press Check now in Settings.</dd>
+        <dt>Epic says "checkout did not finish"</dt>
+        <dd>Epic sometimes needs a captcha. Press Claim now and watch for the tab that comes to the front.</dd>
+        <dt>Nothing happens on Claim now</dt>
+        <dd>Make sure at least one store is selected in Settings and "Only list games" is off. Hover a store dot to see what happened to each game in the last run.</dd>
+        <dt>Steam links still open in the browser</dt>
+        <dd>Check that the Steam client is installed and "Open store links in the Steam app" is on.</dd>
+      </dl>
+    </section>
+  </main>
 </body>
 </html>

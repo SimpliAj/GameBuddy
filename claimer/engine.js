@@ -1,0 +1,705 @@
+// Auto-claim engine (background service worker module).
+//
+// Free games are listed from each store's public data where possible
+// (Epic's promotions API, Steam's search results). Claiming happens in
+// background "worker tabs" so the user's own store session is used; the
+// worker scripts in this folder do the store-specific part and report back.
+
+import './sync.js';
+
+const EPIC_API = 'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US';
+// Epic prices the games in the country given here; taken from the browser's locale.
+const COUNTRY = (Intl.DateTimeFormat().resolvedOptions().locale.split('-')[1] || 'US').toUpperCase();
+const CURRENCY_SYMBOLS = { '€': 'EUR', '$': 'USD', '£': 'GBP', 'zł': 'PLN', 'kr': 'SEK', 'CHF': 'CHF', '¥': 'JPY', 'R$': 'BRL', 'pуб': 'RUB', '₽': 'RUB', 'TL': 'TRY', '₺': 'TRY' };
+const EPIC_STORE = 'https://store.epicgames.com/en-US';
+const STEAM_SEARCH = 'https://store.steampowered.com/search/results/?maxprice=free&specials=1&infinite=1&count=100&l=english';
+const STEAM_WORKER_URL = 'https://store.steampowered.com/';
+const GOG_WORKER_URL = 'https://www.gog.com/en/';
+
+const TICK_ALARM = 'claimTick';
+// Bump when the shape of the stored free games list changes, so old lists are refetched.
+export const FREE_GAMES_VERSION = 2;
+const SOON_ALARM = 'claimSoon';
+const RETRY_AFTER_MS = 20 * 60 * 60 * 1000;
+const WORKER_TIMEOUT_MS = 3 * 60 * 1000;
+const HISTORY_MAX = 300;
+
+const FREQUENCY_MINUTES = { browser_start: 0, hourly: 60, every_6h: 360, every_12h: 720, daily: 1440 };
+const PLATFORM_NAMES = { steam: 'Steam', epic: 'Epic Games', gog: 'GOG' };
+
+const SETTING_DEFAULTS = {
+  autoClaimEnabled: false,
+  autoClaimFrequency: 'daily',
+  autoClaimSteam: true,
+  autoClaimEpic: false,
+  autoClaimGog: false,
+  listOnly: false,
+  steamMinReview: 0,
+  discordWebhookUrl: '',
+};
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const randomBetween = (min, max) => min + Math.random() * (max - min);
+
+async function getSettings() {
+  const stored = await chrome.storage.local.get(Object.keys(SETTING_DEFAULTS));
+  return { ...SETTING_DEFAULTS, ...stored };
+}
+
+async function getState() {
+  const s = await chrome.storage.local.get(['claimedKeys', 'claimAttempts', 'claimNotes', 'claimHistory', 'storeStatus', 'freeGames']);
+  return {
+    claimedKeys: s.claimedKeys || {},
+    claimAttempts: s.claimAttempts || {},
+    claimNotes: s.claimNotes || {},
+    claimHistory: s.claimHistory || [],
+    storeStatus: s.storeStatus || {},
+    freeGames: s.freeGames || {},
+  };
+}
+
+// ---------- listing free games ----------
+
+function decodeEntities(str) {
+  return str
+    .replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'")
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n))
+    .trim();
+}
+
+function epicSlug(game) {
+  const candidates = [
+    ...(game.catalogNs?.mappings || []).map((m) => m?.pageSlug),
+    ...(game.offerMappings || []).map((m) => m?.pageSlug),
+    game.productSlug,
+  ];
+  for (const raw of candidates) {
+    const slug = (raw || '').split('/').filter(Boolean)[0];
+    if (slug && slug !== '[]') return slug;
+  }
+  return '';
+}
+
+function freeOffer(groups) {
+  return (groups || []).flatMap((g) => g.promotionalOffers || [])
+    .find((o) => o.discountSetting?.discountPercentage === 0) || null;
+}
+
+export async function fetchEpicGames() {
+  const res = await fetch(`${EPIC_API}&country=${COUNTRY}&allowCountries=${COUNTRY}`);
+  if (!res.ok) throw new Error(`Epic API answered ${res.status}`);
+  const data = await res.json();
+  const elements = data?.data?.Catalog?.searchStore?.elements || [];
+  const current = [];
+  const upcoming = [];
+  for (const g of elements) {
+    const nowOffer = freeOffer(g.promotions?.promotionalOffers);
+    const nextOffer = freeOffer(g.promotions?.upcomingPromotionalOffers);
+    const isFreeNow = !!nowOffer && g.price?.totalPrice?.discountPrice === 0;
+    if (!isFreeNow && !nextOffer) continue;
+
+    const slug = epicSlug(g);
+    const isBundle = (g.categories || []).some((c) => c.path === 'bundles');
+    const image = (g.keyImages || []).find((i) => i.type === 'OfferImageWide')
+      || (g.keyImages || []).find((i) => i.type === 'Thumbnail') || g.keyImages?.[0];
+    const offer = isFreeNow ? nowOffer : nextOffer;
+    const game = {
+      platform: 'epic',
+      key: slug ? `${isBundle ? 'bundles' : 'p'}/${slug}` : `title:${g.title}`,
+      title: g.title,
+      url: slug ? `${EPIC_STORE}/${isBundle ? 'bundles' : 'p'}/${slug}` : `${EPIC_STORE}/free-games`,
+      image: image?.url || '',
+      imageTall: (g.keyImages || []).find((i) => i.type === 'OfferImageTall')?.url || '',
+      startDate: offer?.startDate || null,
+      endDate: offer?.endDate || null,
+      claimable: !!slug,
+      kind: /DLC|ADD_ON/.test(g.offerType || '') ? 'dlc' : g.offerType === 'BUNDLE' || isBundle ? 'bundle' : 'game',
+      priceCents: g.price?.totalPrice?.originalPrice || 0,
+      currency: g.price?.totalPrice?.currencyCode || '',
+    };
+    (isFreeNow ? current : upcoming).push(game);
+  }
+  const currentTitles = new Set(current.map((g) => g.title));
+  return { current, upcoming: upcoming.filter((g) => !currentTitles.has(g.title)) };
+}
+
+// "$24.20", "24,20€", "1.299,00 zł" -> cents and currency code.
+function parsePrice(text) {
+  const digits = text.replace(/[^\d]/g, '');
+  if (!digits) return { priceCents: 0, currency: '' };
+  const symbol = text.replace(/[\d\s.,]/g, '');
+  return { priceCents: Number(digits), currency: CURRENCY_SYMBOLS[symbol] || symbol };
+}
+
+// Whether it's a game or DLC (and for which game), plus the large header image.
+async function addSteamDetails(game) {
+  try {
+    const res = await fetch(`https://store.steampowered.com/api/appdetails?appids=${game.appId}&filters=basic&l=english`);
+    const data = (await res.json())?.[game.appId]?.data;
+    if (!data) return;
+    game.kind = data.type === 'dlc' ? 'dlc' : 'game';
+    if (data.fullgame?.name) game.baseGame = data.fullgame.name;
+    if (data.header_image) game.image = data.header_image;
+  } catch (e) {
+    // keep the search result's small image
+  }
+}
+
+export async function fetchSteamGames() {
+  const res = await fetch(STEAM_SEARCH);
+  if (!res.ok) throw new Error(`Steam search answered ${res.status}`);
+  const html = (await res.json()).results_html || '';
+  const games = [];
+  for (const row of html.split('<a href="').slice(1)) {
+    const appId = row.match(/data-ds-appid="(\d+)"/)?.[1];
+    if (!appId || !/data-discount="100"/.test(row)) continue;
+    const title = decodeEntities(row.match(/<span class="title">([\s\S]*?)<\/span>/)?.[1] || `App ${appId}`);
+    const review = row.match(/(\d+)% of the [\d,.]+ user reviews/);
+    const original = decodeEntities(row.match(/discount_original_price">([^<]+)</)?.[1] || '');
+    games.push({
+      platform: 'steam',
+      key: `app/${appId}`,
+      appId,
+      title,
+      url: `https://store.steampowered.com/app/${appId}/`,
+      image: row.match(/<img src="([^"]+)"/)?.[1] || '',
+      reviewPercent: review ? Number(review[1]) : null,
+      claimable: true,
+      ...parsePrice(original),
+    });
+  }
+  await Promise.all(games.map(addSteamDetails));
+  return games;
+}
+
+// Claims recorded before prices and covers were saved get them from the
+// current store data when the same game is still listed.
+async function backfillHistory(freeGames) {
+  await serialized(async () => {
+    const { claimHistory = [] } = await chrome.storage.local.get('claimHistory');
+    let changed = false;
+    for (const h of claimHistory) {
+      if (h.image && h.priceCents && h.kind) continue;
+      const game = (freeGames[h.platform] || []).find((g) => (h.key && g.key === h.key) || g.title === h.title);
+      if (!game) continue;
+      if (game.image && h.image !== game.image) { h.image = game.image; changed = true; }
+      if (!h.kind && game.kind) { h.kind = game.kind; h.baseGame = game.baseGame || ''; changed = true; }
+      if (!h.priceCents && game.priceCents) { h.priceCents = game.priceCents; h.currency = game.currency; changed = true; }
+      if (!h.key) h.key = game.key;
+    }
+    if (changed) await chrome.storage.local.set({ claimHistory });
+  });
+}
+
+export async function refreshFreeGames() {
+  const { freeGames } = await getState();
+  const next = { ...freeGames, updatedAt: Date.now(), version: FREE_GAMES_VERSION };
+  const errors = [];
+  try {
+    const epic = await fetchEpicGames();
+    next.epic = epic.current;
+    next.epicUpcoming = epic.upcoming;
+  } catch (e) {
+    errors.push(`Epic: ${e.message}`);
+  }
+  try {
+    next.steam = await fetchSteamGames();
+  } catch (e) {
+    errors.push(`Steam: ${e.message}`);
+  }
+  await chrome.storage.local.set({ freeGames: next });
+  await backfillHistory(next);
+  return { freeGames: next, errors };
+}
+
+// ---------- worker tabs ----------
+
+const pending = new Map();
+
+function arm(entry) {
+  clearTimeout(entry.timer);
+  entry.timer = setTimeout(() => settle(entry.tabId, { timedOut: true }), WORKER_TIMEOUT_MS);
+}
+
+function settle(tabId, outcome) {
+  chrome.storage.session.remove(`job_${tabId}`);
+  chrome.tabs.remove(tabId).catch(() => {});
+  const entry = pending.get(tabId);
+  if (!entry) return;
+  clearTimeout(entry.timer);
+  pending.delete(tabId);
+  entry.resolve(outcome);
+}
+
+async function runWorker(url, job) {
+  const tab = await chrome.tabs.create({ url, active: false });
+  await chrome.storage.session.set({ [`job_${tab.id}`]: job });
+  return new Promise((resolve) => {
+    const entry = { tabId: tab.id, resolve, timer: null };
+    pending.set(tab.id, entry);
+    arm(entry);
+  });
+}
+
+async function focusTab(tabId) {
+  try {
+    const tab = await chrome.tabs.update(tabId, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true, drawAttention: true });
+  } catch (e) {
+    // tab already gone
+  }
+}
+
+// ---------- results ----------
+
+// Storage updates run one after another so concurrent reports don't
+// overwrite each other's changes.
+let writeChain = Promise.resolve();
+function serialized(fn) {
+  writeChain = writeChain.then(fn, fn);
+  return writeChain;
+}
+
+async function recordLogin(platform, loggedIn) {
+  if (loggedIn == null) return;
+  await serialized(async () => {
+    const { storeStatus = {} } = await chrome.storage.local.get('storeStatus');
+    storeStatus[platform] = { ...(storeStatus[platform] || {}), loggedIn, checkedAt: Date.now() };
+    await chrome.storage.local.set({ storeStatus });
+  });
+}
+
+// Opens each store briefly in a background tab; its worker script reads
+// whether you are signed in (see claimWorker:login) and the tab closes.
+export async function checkLogins() {
+  await Promise.all([
+    runWorker(STEAM_WORKER_URL, { platform: 'steam', mode: 'login' }),
+    runWorker(`${EPIC_STORE}/free-games`, { platform: 'epic', mode: 'login' }),
+    runWorker(GOG_WORKER_URL, { platform: 'gog', mode: 'login' }),
+  ]);
+  const { storeStatus = {} } = await chrome.storage.local.get('storeStatus');
+  return storeStatus;
+}
+
+async function showClaimBadge(newClaims) {
+  if (newClaims <= 0) return;
+  const { unseenClaims = 0 } = await chrome.storage.local.get('unseenClaims');
+  const total = unseenClaims + newClaims;
+  await chrome.storage.local.set({ unseenClaims: total });
+  chrome.action.setBadgeBackgroundColor({ color: '#10b981' });
+  chrome.action.setBadgeText({ text: String(total) });
+}
+
+function recordResults(platform, results = [], listed = null) {
+  return serialized(() => recordResultsNow(platform, results, listed));
+}
+
+async function recordResultsNow(platform, results, listed) {
+  if (results.length === 0 && !listed) return;
+  const state = await getState();
+  const claimedKeys = new Set(state.claimedKeys[platform] || []);
+  const now = Date.now();
+  const status = { ...(state.storeStatus[platform] || {}), lastRunAt: now };
+
+  for (const r of results) {
+    const attemptKey = `${platform}:${r.key}`;
+    if (r.status === 'claimed' || r.status === 'owned') {
+      claimedKeys.add(r.key);
+      delete state.claimAttempts[attemptKey];
+      delete state.claimNotes[attemptKey];
+      status.loggedIn = true;
+    } else if (r.status === 'signedOut') {
+      status.loggedIn = false;
+    } else {
+      state.claimAttempts[attemptKey] = now;
+      if (r.note) state.claimNotes[attemptKey] = r.note;
+    }
+    if (r.status === 'claimed') {
+      const meta = (state.freeGames[platform] || []).find((g) => g.key === r.key) || {};
+      state.claimHistory.unshift({
+        platform, key: r.key, title: r.title, url: r.url, at: now,
+        image: meta.image || '', kind: meta.kind || '', baseGame: meta.baseGame || '', priceCents: meta.priceCents || 0, currency: meta.currency || '',
+      });
+      if (!state.claimHistory[0].priceCents && r.priceText) Object.assign(state.claimHistory[0], parsePrice(r.priceText));
+    }
+  }
+  status.lastResult = results.map((r) => `${r.title}: ${r.status}${r.note ? ` (${r.note})` : ''}`).join('\n');
+  state.claimedKeys[platform] = [...claimedKeys].slice(-500);
+  state.storeStatus[platform] = status;
+
+  const update = {
+    claimedKeys: state.claimedKeys,
+    claimAttempts: state.claimAttempts,
+    claimNotes: state.claimNotes,
+    claimHistory: state.claimHistory.slice(0, HISTORY_MAX),
+    storeStatus: state.storeStatus,
+  };
+  await showClaimBadge(results.filter((r) => r.status === 'claimed').length);
+  if (listed) update.freeGames = { ...state.freeGames, [platform]: listed.map((g) => ({ ...g, platform, claimable: true })) };
+  await chrome.storage.local.set(update);
+}
+
+function shouldTry(game, platform, state, force) {
+  if (!game.claimable) return false;
+  if ((state.claimedKeys[platform] || []).includes(game.key)) return false;
+  const last = state.claimAttempts[`${platform}:${game.key}`];
+  return force || !last || Date.now() - last > RETRY_AFTER_MS;
+}
+
+// ---------- claiming per store ----------
+
+async function claimEpic(games, state, force, summary) {
+  for (const game of games.filter((g) => shouldTry(g, 'epic', state, force))) {
+    const url = `${game.url}?lang=en-US`;
+    const outcome = await runWorker(url, { platform: 'epic', mode: 'claim', game });
+    const result = outcome.results?.[0];
+    if (!result) {
+      const note = outcome.closed ? 'tab was closed' : 'no answer from the store page';
+      await recordResults('epic', [{ ...game, status: 'failed', note }]);
+      summary.failed.push(`${game.title} (Epic: ${note})`);
+      continue;
+    }
+    collect(summary, 'epic', [result]);
+    if (result.status === 'signedOut') break;
+    if (result.status === 'claimed') await sleep(randomBetween(4000, 9000));
+  }
+}
+
+async function claimSteam(games, state, settings, force, summary) {
+  const minReview = Number(settings.steamMinReview) || 0;
+  const todo = games.filter((g) => shouldTry(g, 'steam', state, force)
+    && (minReview === 0 || g.reviewPercent == null || g.reviewPercent >= minReview));
+  if (todo.length === 0) return;
+  const outcome = await runWorker(STEAM_WORKER_URL, { platform: 'steam', mode: 'claim', games: todo });
+  if (!outcome.results) {
+    const note = outcome.closed ? 'tab was closed' : 'no answer from the store';
+    await recordResults('steam', todo.map((g) => ({ ...g, status: 'failed', note })));
+    summary.failed.push(`Steam (${note})`);
+    return;
+  }
+  collect(summary, 'steam', outcome.results);
+}
+
+async function checkGog(shouldClaim, summary) {
+  const outcome = await runWorker(GOG_WORKER_URL, { platform: 'gog', mode: shouldClaim ? 'claim' : 'list' });
+  if (outcome.results) collect(summary, 'gog', outcome.results);
+}
+
+function collect(summary, platform, results) {
+  const name = PLATFORM_NAMES[platform];
+  for (const r of results) {
+    if (r.status === 'claimed') summary.claimed.push(`${r.title} (${name})`);
+    else if (r.status === 'signedOut') summary.signedOut.add(name);
+    // A failure already reported with the same reason is not reported again.
+    else if (r.status === 'failed' && summary.knownNotes[`${platform}:${r.key}`] !== r.note) summary.failed.push(`${r.title} (${name}${r.note ? `: ${r.note}` : ''})`);
+  }
+}
+
+// ---------- the run ----------
+
+let running = false;
+
+export async function runClaim({ force = false } = {}) {
+  if (running) return { busy: true };
+  running = true;
+  await chrome.storage.local.set({ claimRunning: Date.now() });
+  const settings = await getSettings();
+  const { claimNotes = {} } = await chrome.storage.local.get('claimNotes');
+  const summary = { claimed: [], failed: [], signedOut: new Set(), startedAt: Date.now(), knownNotes: claimNotes };
+  try {
+    const { freeGames, errors } = await refreshFreeGames();
+    summary.failed.push(...errors);
+    if (!settings.listOnly) {
+      const state = await getState();
+      if (settings.autoClaimSteam) await claimSteam(freeGames.steam || [], state, settings, force, summary);
+      if (settings.autoClaimEpic) await claimEpic(freeGames.epic || [], state, force, summary);
+    }
+    if (settings.autoClaimGog) await checkGog(!settings.listOnly, summary);
+  } catch (e) {
+    summary.failed.push(e.message);
+  } finally {
+    running = false;
+    await chrome.storage.local.set({ claimRunning: 0, lastRunAt: Date.now() });
+  }
+  await report(summary, settings);
+  return { claimed: summary.claimed, failed: summary.failed, signedOut: [...summary.signedOut] };
+}
+
+async function report(summary, settings) {
+  const signedOut = [...summary.signedOut];
+  if (summary.claimed.length) {
+    notify(`${summary.claimed.length} free game(s) claimed`, summary.claimed.join('\n'));
+  }
+  if (signedOut.length) {
+    notify('Sign-in needed', `Please sign in to ${signedOut.join(', ')} so free games can be claimed.`, true);
+  }
+  if (summary.failed.length) {
+    notify('Some games could not be claimed', summary.failed.slice(0, 4).join('\n'), true);
+  }
+  if (settings.discordWebhookUrl && (summary.claimed.length || summary.failed.length || signedOut.length)) {
+    const { claimHistory = [] } = await chrome.storage.local.get('claimHistory');
+    const games = claimHistory.filter((h) => h.at >= summary.startedAt);
+    // One message per game, then one for problems. Paced to stay under Discord's rate limit.
+    const messages = [];
+    for (const g of games.slice(0, 10)) messages.push(await gameMessage(g));
+    if (summary.failed.length || signedOut.length) messages.push({ components: attentionMessage(summary.failed, signedOut) });
+    for (const [i, message] of messages.entries()) {
+      if (i > 0) await new Promise((resolve) => setTimeout(resolve, 700));
+      await sendDiscord(settings.discordWebhookUrl, message.components, message.files);
+    }
+  }
+}
+
+// ---------- Discord (Components V2) ----------
+
+const STORE_NAME = { steam: 'Steam', epic: 'Epic Games', gog: 'GOG' };
+const STORE_COLOR = { steam: 0x66c0f4, epic: 0xe9ebef, gog: 0xb07cf2 };
+const GOLD = 0xf2b33d;
+
+const md = (text) => String(text).replace(/([\\*_~`|[\]<>#])/g, '\\$1');
+const text = (content) => ({ type: 10, content });
+const footer = () => text(`-# ${chrome.runtime.getManifest().name} · <t:${Math.floor(Date.now() / 1000)}:f>`);
+
+function money(cents, currency) {
+  try {
+    return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(cents / 100);
+  } catch {
+    return `${(cents / 100).toFixed(2)} ${currency}`;
+  }
+}
+
+// Store pictures come in different shapes and sizes (Steam 460x215, Epic
+// 1920x1080), and Discord shows small pictures at their own size and large
+// ones at full width. So every picture is cropped to Steam's 460x215 here and
+// sent along with the message, making every post the same, compact size.
+const CARD_W = 460;
+const CARD_H = 215;
+
+async function cardImage(url) {
+  const bitmap = await createImageBitmap(await (await fetch(url)).blob());
+  const scale = Math.max(CARD_W / bitmap.width, CARD_H / bitmap.height);
+  const w = bitmap.width * scale;
+  const h = bitmap.height * scale;
+  const canvas = new OffscreenCanvas(CARD_W, CARD_H);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(bitmap, (CARD_W - w) / 2, (CARD_H - h) / 2, w, h);
+  return canvas.convertToBlob({ type: 'image/jpeg', quality: 0.92 });
+}
+
+// One claimed game: name, type, store and price, a button to the store page,
+// then the store's wide picture at full width.
+async function gameMessage(g) {
+  const kind = g.kind === 'dlc' ? (g.baseGame ? `DLC for ${md(g.baseGame)}` : 'DLC') : g.kind === 'bundle' ? 'Bundle' : 'Full game';
+  const price = g.priceCents > 0 ? ` · ~~${money(g.priceCents, g.currency)}~~ **free**` : ' · **free**';
+  const url = /^https:\/\//.test(g.url || '') ? g.url : null;
+  const store = STORE_NAME[g.platform] || g.platform;
+  const parts = [{
+    type: 9,
+    components: [text(`✅ **Claimed** · added to your ${store} library\n### ${url ? `[${md(g.title)}](${url})` : md(g.title)}\n${kind}${price}`)],
+    accessory: { type: 2, style: 5, label: `Open in ${store}`, url: url || 'https://store.steampowered.com/' },
+  }];
+  const files = [];
+  if (/^https:\/\//.test(g.image || '')) {
+    let media = g.image;
+    try {
+      files.push({ name: 'game.jpg', blob: await cardImage(g.image) });
+      media = 'attachment://game.jpg';
+    } catch (e) {
+      console.warn('Could not crop the game picture, sending it as it is:', e.message);
+    }
+    parts.push({ type: 12, items: [{ media: { url: media }, description: g.title.slice(0, 1000) }] });
+  }
+  parts.push(footer());
+  return { components: [{ type: 17, accent_color: STORE_COLOR[g.platform] || GOLD, components: parts }], files };
+}
+
+function attentionMessage(failed, signedOut) {
+  const parts = [text('### Auto-claim needs your attention')];
+  if (signedOut.length) {
+    parts.push(text(`**Sign-in needed:** ${signedOut.map(md).join(', ')}\n-# Sign in once, GameBuddy claims on the next run.`));
+  }
+  if (failed.length) {
+    parts.push(text(`**Not claimed (${failed.length})**\n${failed.slice(0, 10).map((f) => `- ${md(f)}`).join('\n')}`.slice(0, 3500)));
+  }
+  parts.push(footer());
+  return [{ type: 17, accent_color: 0xe67e22, components: parts }];
+}
+
+function testMessage() {
+  return [{
+    type: 17,
+    accent_color: GOLD,
+    components: [text('### Connected\nClaimed games and problems will be posted in this channel.'), footer()],
+  }];
+}
+
+// Gives the webhook GameBuddy's name and logo, once per webhook URL. Discord
+// only takes a public link for a per-message avatar, but the webhook itself
+// can be given a picture directly.
+async function setWebhookProfile(webhookUrl) {
+  const { webhookProfileFor } = await chrome.storage.local.get('webhookProfileFor');
+  if (webhookProfileFor === webhookUrl) return;
+  const blob = await (await fetch(chrome.runtime.getURL('OIS.png'))).blob();
+  const bitmap = await createImageBitmap(blob, { resizeWidth: 256, resizeHeight: 256, resizeQuality: 'high' });
+  const canvas = new OffscreenCanvas(256, 256);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0);
+  const png = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+  let binary = '';
+  for (let i = 0; i < png.length; i += 0x8000) binary += String.fromCharCode(...png.subarray(i, i + 0x8000));
+  const res = await fetch(webhookUrl, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: chrome.runtime.getManifest().name, avatar: `data:image/png;base64,${btoa(binary)}` }),
+  });
+  if (res.ok) await chrome.storage.local.set({ webhookProfileFor: webhookUrl });
+  else console.warn('Could not set the webhook picture:', res.status, await res.text());
+}
+
+export async function sendDiscord(webhookUrl, components, files = []) {
+  try {
+    await setWebhookProfile(webhookUrl).catch((e) => console.warn('Could not set the webhook picture:', e.message));
+    const url = new URL(webhookUrl);
+    url.searchParams.set('with_components', 'true');
+    const payload = {
+      username: chrome.runtime.getManifest().name,
+      flags: 1 << 15, // IS_COMPONENTS_V2
+      components,
+      attachments: files.map((f, id) => ({ id, filename: f.name })),
+    };
+    const form = new FormData();
+    form.append('payload_json', JSON.stringify(payload));
+    files.forEach((f, id) => form.append(`files[${id}]`, f.blob, f.name));
+    const res = await fetch(url, { method: 'POST', body: form });
+    if (!res.ok) console.error('Discord webhook failed:', res.status, await res.text());
+    return res.ok;
+  } catch (e) {
+    console.error('Discord webhook failed:', e.message);
+    return false;
+  }
+}
+
+function notify(title, message, isProblem = false) {
+  chrome.notifications.create({
+    type: 'basic',
+    iconUrl: isProblem ? 'OIS-offline.png' : 'OIS-active.png',
+    title,
+    message: message.slice(0, 400),
+    priority: isProblem ? 2 : 1,
+  });
+}
+
+// ---------- scheduling ----------
+
+// The tick always runs: it keeps the free games list fresh for the popup,
+// and claims when auto-claim is on and due.
+export async function updateSchedule() {
+  const existing = await chrome.alarms.get(TICK_ALARM);
+  if (!existing) chrome.alarms.create(TICK_ALARM, { periodInMinutes: 30 });
+}
+
+async function onTick() {
+  const { autoClaimEnabled } = await getSettings();
+  const ran = autoClaimEnabled && (await runIfDue(false));
+  if (!ran) {
+    const { freeGames } = await chrome.storage.local.get('freeGames');
+    if (!freeGames?.updatedAt || Date.now() - freeGames.updatedAt > 25 * 60000) await refreshFreeGames();
+  }
+}
+
+// Due when the chosen interval has passed since the last run; checked every
+// 30 minutes, so a sleeping computer catches up when it wakes.
+async function runIfDue(isBrowserStart) {
+  const { autoClaimEnabled, autoClaimFrequency } = await getSettings();
+  if (!autoClaimEnabled) return;
+  const minutes = FREQUENCY_MINUTES[autoClaimFrequency] ?? 1440;
+  const { lastRunAt = 0 } = await chrome.storage.local.get('lastRunAt');
+  const isDue = minutes === 0 ? isBrowserStart : Date.now() - lastRunAt >= minutes * 60000;
+  if (isDue) await runClaim();
+  return isDue;
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  updateSchedule();
+  refreshFreeGames();
+  chrome.storage.local.set({ claimRunning: 0 });
+});
+
+chrome.runtime.onStartup.addListener(async () => {
+  await chrome.storage.local.set({ claimRunning: 0 });
+  await updateSchedule();
+  // Give the browser a minute to restore the session first.
+  chrome.alarms.create(SOON_ALARM, { delayInMinutes: 1 });
+});
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === TICK_ALARM) onTick();
+  if (alarm.name === SOON_ALARM) runIfDue(true);
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => settle(tabId, { closed: true }));
+
+// A fresh service worker never has a run going: clear a flag left behind
+// when Chrome stopped the previous one mid-run.
+chrome.storage.local.set({ claimRunning: 0 });
+
+chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+  const tabId = sender.tab?.id;
+  switch (request.action) {
+    case 'claimWorker:getJob':
+      chrome.storage.session.get(`job_${tabId}`).then((s) => sendResponse(s[`job_${tabId}`] || null));
+      return true;
+    case 'claimWorker:ping': {
+      const entry = pending.get(tabId);
+      if (entry) arm(entry);
+      sendResponse(true);
+      return false;
+    }
+    case 'claimWorker:epicFrame': {
+      const entry = pending.get(tabId);
+      if (entry) arm(entry);
+      chrome.tabs.sendMessage(tabId, request, { frameId: 0 }).catch(() => {});
+      sendResponse(true);
+      return false;
+    }
+    case 'claimWorker:login':
+      if (['steam', 'epic', 'gog'].includes(request.platform)) recordLogin(request.platform, request.loggedIn);
+      sendResponse(true);
+      return false;
+    case 'checkLogins':
+      checkLogins().then(sendResponse);
+      return true;
+    case 'claimsSeen':
+      chrome.storage.local.set({ unseenClaims: 0, claimsSeenAt: Date.now() });
+      chrome.action.setBadgeText({ text: '' });
+      sendResponse(true);
+      return false;
+    case 'claimWorker:needsUser':
+      focusTab(tabId);
+      notify('Your help is needed', `${request.reason}. The tab is open for you.`, true);
+      sendResponse(true);
+      return false;
+    case 'claimWorker:done':
+      chrome.storage.session.get(`job_${tabId}`).then(async (s) => {
+        const job = s[`job_${tabId}`];
+        if (job) await recordResults(job.platform, request.results, request.listed || null);
+        settle(tabId, { results: request.results || [] });
+        sendResponse(true);
+      });
+      return true;
+    case 'claimNow':
+      runClaim({ force: true }).then(sendResponse);
+      return true;
+    case 'refreshFreeGames':
+      refreshFreeGames().then(sendResponse);
+      return true;
+    case 'updateAutoClaimSettings':
+      updateSchedule().then(() => sendResponse({ success: true }));
+      return true;
+    case 'testDiscord':
+      sendDiscord(request.webhookUrl, testMessage()).then((ok) => sendResponse({ ok }));
+      return true;
+    default:
+      return false;
+  }
+});

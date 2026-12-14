@@ -2,499 +2,114 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SteamBuddy</title>
-  <script src="popup.js"></script>
-  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-    }
-
-    .container {
-      width: 420px;
-      background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    /* Header */
-    .header {
-      background: linear-gradient(135deg, #1e40af 0%, #312e81 100%);
-      padding: 16px 20px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .header img {
-      width: 32px;
-      height: 32px;
-      border-radius: 6px;
-    }
-
-    .header h1 {
-      font-size: 18px;
-      font-weight: 700;
-      color: #f1f5f9;
-      letter-spacing: -0.5px;
-    }
-
-    /* Tabs Navigation */
-    .tabs-nav {
-      display: flex;
-      gap: 4px;
-      padding: 8px;
-      background: rgba(15, 23, 42, 0.5);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      backdrop-filter: blur(10px);
-    }
-
-    .tab-button {
-      flex: 1;
-      padding: 10px 12px;
-      background: rgba(100, 116, 139, 0.2);
-      color: #cbd5e1;
-      border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .tab-button:hover:not(.active) {
-      background: rgba(100, 116, 139, 0.35);
-      color: #e2e8f0;
-    }
-
-    .tab-button.active {
-      background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-      color: #ffffff;
-      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
-    }
-
-    /* Tab Content */
-    .tabs-content {
-      padding: 16px;
-      min-height: 200px;
-    }
-
-    .tab-content {
-      display: none;
-      animation: fadeIn 0.3s ease-in;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
-
-    @keyframes fadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(-4px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    /* Toggle Switch */
-    .toggle-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      transition: background 0.2s;
-    }
-
-    .toggle-item:last-child {
-      border-bottom: none;
-    }
-
-    .toggle-label {
-      font-size: 14px;
-      font-weight: 500;
-      color: #e2e8f0;
-    }
-
-    /* Custom Toggle */
-    .toggle-switch {
-      position: relative;
-      width: 44px;
-      height: 24px;
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      border-radius: 12px;
-      cursor: pointer;
-      transition: all 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-      border: 1.5px solid #991b1b;
-      padding: 0;
-      display: flex;
-      align-items: center;
-      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.3), 0 2px 6px rgba(239, 68, 68, 0.2);
-    }
-
-    .toggle-checkbox {
-      position: absolute;
-      opacity: 0;
-      width: 100%;
-      height: 100%;
-      cursor: pointer;
-      left: -999px;
-    }
-
-    .toggle-checkbox:checked ~ .toggle-switch {
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      border-color: #047857;
-      box-shadow: 0 0 12px rgba(16, 185, 129, 0.4), inset 0 1px 3px rgba(0, 0, 0, 0.2);
-    }
-
-    .toggle-knob {
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      background: white;
-      border-radius: 9px;
-      left: 3px;
-      transition: left 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-      pointer-events: none;
-    }
-
-    .toggle-checkbox:checked ~ .toggle-switch .toggle-knob {
-      left: 23px;
-    }
-
-    /* Action Buttons Section */
-    .action-buttons {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
-      margin-top: 16px;
-    }
-
-    .action-btn {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 12px 8px;
-      background: rgba(100, 116, 139, 0.2);
-      border: 1px solid rgba(100, 116, 139, 0.3);
-      border-radius: 8px;
-      color: #cbd5e1;
-      font-size: 12px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.3s;
-    }
-
-    .action-btn i {
-      font-size: 18px;
-    }
-
-    .action-btn:hover {
-      background: rgba(100, 116, 139, 0.35);
-      color: #e2e8f0;
-      border-color: rgba(100, 116, 139, 0.5);
-    }
-
-    #freeGamesButton {
-      background: linear-gradient(135deg, rgba(51, 65, 85, 0.4) 0%, rgba(30, 41, 59, 0.4) 100%);
-      border-color: rgba(148, 163, 184, 0.2);
-    }
-
-    #freeGamesButton:hover {
-      background: linear-gradient(135deg, rgba(71, 85, 105, 0.5) 0%, rgba(50, 61, 79, 0.5) 100%);
-      border-color: rgba(148, 163, 184, 0.4);
-    }
-
-    #epicGamesButton {
-      background: linear-gradient(135deg, rgba(109, 40, 217, 0.2) 0%, rgba(88, 28, 185, 0.2) 100%);
-      border-color: rgba(147, 51, 234, 0.2);
-    }
-
-    #epicGamesButton:hover {
-      background: linear-gradient(135deg, rgba(109, 40, 217, 0.35) 0%, rgba(88, 28, 185, 0.35) 100%);
-      border-color: rgba(147, 51, 234, 0.4);
-      color: #e0e7ff;
-    }
-
-    #helpButton {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.2) 100%);
-      border-color: rgba(59, 130, 246, 0.3);
-    }
-
-    #helpButton:hover {
-      background: linear-gradient(135deg, rgba(59, 130, 246, 0.35) 0%, rgba(37, 99, 235, 0.35) 100%);
-      border-color: rgba(59, 130, 246, 0.5);
-      color: #93c5fd;
-    }
-
-    /* Input & Select */
-    input[type="text"],
-    select {
-      width: 100%;
-      padding: 10px 12px;
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px solid rgba(148, 163, 184, 0.3);
-      color: #e2e8f0;
-      border-radius: 8px;
-      font-size: 13px;
-      transition: all 0.2s;
-      margin-bottom: 8px;
-    }
-
-    input[type="text"]:focus,
-    select:focus {
-      outline: none;
-      background: rgba(30, 41, 59, 0.9);
-      border-color: #3b82f6;
-      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
-
-    input[type="text"]::placeholder {
-      color: #64748b;
-    }
-
-    /* Checkbox */
-    input[type="checkbox"] {
-      accent-color: #3b82f6;
-      cursor: pointer;
-      width: 18px;
-      height: 18px;
-    }
-
-    /* Settings Section */
-    .settings-section {
-      margin-bottom: 16px;
-    }
-
-    .settings-section label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: #cbd5e1;
-      margin-bottom: 8px;
-    }
-
-    .settings-hint {
-      font-size: 12px;
-      color: #64748b;
-      margin-top: 6px;
-    }
-
-    /* Platform Selection */
-    .platform-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 8px;
-    }
-
-    .platform-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 10px;
-      background: rgba(100, 116, 139, 0.1);
-      border: 1px solid rgba(100, 116, 139, 0.2);
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .platform-item:hover {
-      background: rgba(100, 116, 139, 0.2);
-      border-color: rgba(100, 116, 139, 0.4);
-    }
-
-    .platform-item label {
-      flex: 1;
-      margin: 0;
-      font-size: 13px;
-      cursor: pointer;
-      color: #e2e8f0;
-    }
-
-    .platform-item div {
-      color: #e2e8f0;
-    }
-
-    /* Action Buttons (Settings) */
-    .settings-actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-
-    .btn {
-      padding: 10px 14px;
-      border: none;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-      color: white;
-      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
-    }
-
-    .btn-primary:hover {
-      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.4);
-    }
-
-    .btn-secondary {
-      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-      color: white;
-      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
-    }
-
-    .btn-secondary:hover {
-      box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
-    }
-
-    .btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-    }
-  </style>
+  <title>GameBuddy</title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <div class="header">
-      <img id="statusIcon" src="OIS-active.png" alt="Status Icon">
-      <h1>SteamBuddy</h1>
-    </div>
+  <header class="top">
+    <img class="logo" src="OIS.png" alt="" width="24" height="24">
+    <span class="brand" id="brandName">GameBuddy</span>
+    <nav class="views" role="tablist">
+      <button role="tab" data-view="free" aria-selected="true">Free now</button>
+      <button role="tab" data-view="claimed" aria-selected="false">Claimed <b class="count" id="newCount" hidden></b></button>
+      <button role="tab" data-view="settings" aria-selected="false">Settings</button>
+    </nav>
+  </header>
 
-    <!-- Tabs Navigation -->
-    <div class="tabs-nav">
-      <button class="tab-button active" data-tab="main">Main</button>
-      <button class="tab-button" data-tab="auto-claim">Auto-Claim</button>
-      <button class="tab-button" data-tab="settings">Settings</button>
-    </div>
-
-    <!-- Tabs Content -->
-    <div class="tabs-content">
-      <!-- Main Tab -->
-      <div id="main-tab" class="tab-content active">
-        <div class="toggle-item">
-          <span class="toggle-label" id="toggleLabel">Redirect to Steam</span>
-          <input id="toggleRedirect" type="checkbox" class="toggle-checkbox">
-          <div class="toggle-switch">
-            <div class="toggle-knob"></div>
-          </div>
-        </div>
-
-        <div class="toggle-item">
-          <span class="toggle-label" id="reviewToggleLabel">Steam Reviews</span>
-          <input id="toggleReviewBadge" type="checkbox" class="toggle-checkbox">
-          <div class="toggle-switch">
-            <div class="toggle-knob"></div>
-          </div>
-        </div>
-
-        <div class="action-buttons">
-          <button id="freeGamesButton" class="action-btn" title="Open Steam Free Games">
-            <i class="fab fa-steam"></i>
-            <span>Steam</span>
-          </button>
-          <button id="epicGamesButton" class="action-btn" title="Open Epic Free Games">
-            <i class="fas fa-gamepad"></i>
-            <span>Epic</span>
-          </button>
-          <button id="helpButton" class="action-btn" title="Help & Features">
-            <i class="fas fa-circle-question"></i>
-            <span>Help</span>
-          </button>
-        </div>
+  <!-- Free now -->
+  <main class="view" id="view-free">
+    <section class="hero" id="hero" hidden>
+      <img id="heroImage" alt="">
+      <span class="saved-chip" id="savedChip" hidden></span>
+      <div class="hero-text">
+        <span class="store-tag" id="heroStore"></span>
+        <a class="hero-title" id="heroTitle" target="_blank"></a>
+        <div class="hero-meta"><span id="heroWhen"></span><span id="heroState"></span></div>
       </div>
-
-      <!-- Auto-Claim Tab -->
-      <div id="auto-claim-tab" class="tab-content">
-        <div style="background: linear-gradient(135deg, #FFA500 0%, #FF8C00 100%); border: 1.5px solid #FF7F00; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; box-shadow: 0 4px 12px rgba(255, 165, 0, 0.2), inset 0 1px 3px rgba(0, 0, 0, 0.1);">
-          <div style="color: #fff; font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 8px;">
-            <i class="fas fa-hammer" style="font-size: 14px;"></i>
-            <span>Work In Progress</span>
-          </div>
-          <div style="color: rgba(255, 255, 255, 0.9); font-size: 12px; margin-top: 6px;">This feature is still being developed and tested. Use with caution.</div>
-        </div>
-
-        <div class="toggle-item">
-          <span class="toggle-label" id="autoClaimLabel">Auto-Claim</span>
-          <input id="toggleAutoClaim" type="checkbox" class="toggle-checkbox">
-          <div class="toggle-switch">
-            <div class="toggle-knob"></div>
-          </div>
-        </div>
-
-        <div id="platformContainer" style="display: none; margin-top: 12px;">
-          <div style="font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 8px;">Platforms</div>
-          <div class="platform-grid">
-            <label class="platform-item">
-              <input id="steamCheckbox" type="checkbox" checked>
-              <div>Steam</div>
-            </label>
-            <label class="platform-item">
-              <input id="epicCheckbox" type="checkbox">
-              <div>Epic Games</div>
-            </label>
-          </div>
-        </div>
-
-        <div id="frequencyContainer" style="display: none; margin-top: 12px;">
-          <label style="display: block; font-size: 13px; font-weight: 600; color: #cbd5e1; margin-bottom: 8px;">Claim Frequency</label>
-          <select id="claimFrequency">
-            <option value="browser_start">At Browser Start</option>
-            <option value="hourly">Every Hour</option>
-            <option value="every_6h">Every 6 Hours</option>
-            <option value="every_12h">Every 12 Hours</option>
-            <option value="daily" selected>Daily</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- Settings Tab -->
-      <div id="settings-tab" class="tab-content">
-        <div class="settings-section">
-          <label for="discordWebhookUrl">Discord Webhook URL</label>
-          <input id="discordWebhookUrl" type="text" placeholder="https://discordapp.com/api/webhooks/...">
-          <div class="settings-hint">Leave empty to disable Discord notifications</div>
-        </div>
-
-        <div class="settings-actions">
-          <button id="testDiscordButton" class="btn btn-primary">
-            <i class="fas fa-paper-plane" style="margin-right: 6px;"></i>Test
-          </button>
-          <button id="clearDiscordButton" class="btn btn-secondary">
-            <i class="fas fa-trash" style="margin-right: 6px;"></i>Clear
-          </button>
-        </div>
-      </div>
+    </section>
+    <div class="free-body">
+      <h2 class="label" id="alsoLabel">Also free</h2>
+      <div id="freeList"></div>
+      <p class="empty" id="freeEmpty" hidden>No free games found right now. GameBuddy looks again on its next run.</p>
+      <div id="nextUp"></div>
     </div>
-  </div>
+    <footer class="statusbar">
+      <span class="dots" id="storeDots"></span>
+      <button class="claim-btn" id="claimNow">Claim now</button>
+    </footer>
+  </main>
+
+  <!-- Claimed -->
+  <main class="view" id="view-claimed" hidden>
+    <div class="savings">
+      <div class="savings-num" id="savingsNum">0</div>
+      <div class="savings-sub" id="savingsSub"></div>
+    </div>
+    <div class="filters" id="filters"></div>
+    <div class="inventory" id="inventory"></div>
+    <p class="empty" id="claimedEmpty" hidden>Nothing claimed yet. Turn on auto-claim in Settings or press Claim now.</p>
+  </main>
+
+  <!-- Settings -->
+  <main class="view" id="view-settings" hidden>
+    <section class="box">
+      <div class="row lead"><span>Claim free games automatically<small id="autoSummary"></small></span><button class="switch" data-key="autoClaimEnabled" data-default="false" aria-label="Claim free games automatically"></button></div>
+    </section>
+
+    <h2 class="group">Stores <button class="text-btn" id="checkSignIn">Check sign-in</button></h2>
+    <section class="box">
+      <div class="row store-row"><span class="store-name steam">Steam</span><span class="sign" id="sign-steam"></span><button class="switch" data-key="autoClaimSteam" data-default="true" aria-label="Claim on Steam"></button></div>
+      <div class="row store-row"><span class="store-name epic">Epic Games</span><span class="sign" id="sign-epic"></span><button class="switch" data-key="autoClaimEpic" data-default="false" aria-label="Claim on Epic Games"></button></div>
+      <div class="row store-row"><span class="store-name gog">GOG</span><span class="sign" id="sign-gog"></span><button class="switch" data-key="autoClaimGog" data-default="false" aria-label="Claim on GOG"></button></div>
+    </section>
+
+    <h2 class="group">Claiming</h2>
+    <section class="box">
+      <div class="row"><label for="frequency">How often</label>
+        <select id="frequency">
+          <option value="browser_start">When Chrome starts</option>
+          <option value="hourly">Every hour</option>
+          <option value="every_6h">Every 6 hours</option>
+          <option value="every_12h">Every 12 hours</option>
+          <option value="daily">Daily</option>
+        </select>
+      </div>
+      <div class="row"><label for="minReview">Skip Steam games rated below</label>
+        <select id="minReview">
+          <option value="0">Off</option>
+          <option value="50">50% positive</option>
+          <option value="60">60% positive</option>
+          <option value="70">70% positive</option>
+          <option value="80">80% positive</option>
+          <option value="90">90% positive</option>
+        </select>
+      </div>
+      <div class="row"><span>Only show free games, never claim</span><button class="switch" data-key="listOnly" data-default="false" aria-label="Only show free games, never claim"></button></div>
+    </section>
+
+    <h2 class="group">On Steam pages</h2>
+    <section class="box">
+      <div class="row"><span>Open store links in the Steam app</span><button class="switch" data-key="redirectEnabled" data-default="true" aria-label="Open store links in the Steam app"></button></div>
+      <div class="row"><span>Review summary under the title</span><button class="switch" data-key="reviewBadgeEnabled" data-default="true" data-reload-steam aria-label="Review summary under the title"></button></div>
+    </section>
+
+    <h2 class="group">Discord</h2>
+    <section class="box">
+      <div class="row column">
+        <label for="webhook">Post claims and problems to a channel</label>
+        <div class="webhook">
+          <input id="webhook" type="url" placeholder="Paste webhook URL" spellcheck="false">
+          <button class="small-btn" id="testWebhook">Test</button>
+        </div>
+        <small class="note" id="webhookNote"></small>
+      </div>
+    </section>
+
+    <footer class="settings-foot">
+      <button class="text-btn" id="openHelp">Help and features</button>
+      <button class="text-btn danger" id="clearHistory">Clear claim history</button>
+    </footer>
+  </main>
 </body>
 </html>
