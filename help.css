@@ -1,0 +1,38 @@
+@font-face { font-family: 'Barlow'; font-weight: 400; src: url('fonts/barlow-400.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow'; font-weight: 600; src: url('fonts/barlow-600.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('fonts/barlow-condensed-700.woff2') format('woff2'); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #15171d; color: #e9ebef; font: 400 17px/1.6 'Barlow', system-ui, sans-serif; }
+a { color: #f2b33d; }
+b { font-weight: 600; }
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px max(24px, calc(50% - 360px));
+  background: #1a1d24;
+  border-bottom: 1px solid #262a34;
+}
+header img { width: 36px; height: 36px; border-radius: 7px; }
+h1 { font: 700 30px 'Barlow Condensed', sans-serif; margin-right: auto; }
+.discord { font-weight: 600; font-size: 15px; }
+
+main { max-width: 720px; margin: 0 auto; padding: 32px 24px 80px; }
+.intro { font-size: 20px; line-height: 1.5; color: #c7ccd6; }
+.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 22px 0 8px; padding-bottom: 22px; border-bottom: 1px solid #262a34; }
+.toc a { color: #8b93a1; text-decoration: none; font-weight: 600; font-size: 15px; }
+.toc a:hover { color: #e9ebef; }
+
+section { padding-top: 34px; }
+h2 { font: 700 28px/1.1 'Barlow Condensed', sans-serif; color: #f2b33d; margin-bottom: 10px; }
+h3 { font-size: 17px; font-weight: 600; margin: 20px 0 4px; }
+p { margin-bottom: 10px; max-width: 68ch; }
+ul { margin: 0 0 10px 20px; }
+li { margin-bottom: 6px; }
+dl { margin-top: 8px; }
+dt { font-weight: 600; margin-top: 14px; }
+dd { color: #c7ccd6; max-width: 68ch; }
+
+:focus-visible { outline: 2px solid #f2b33d; outline-offset: 2px; }
