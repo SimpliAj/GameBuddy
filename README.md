@@ -23,6 +23,13 @@ Formerly **SteamBuddy**. Version 2.0 adds Epic Games and GOG, a new popup, Disco
 </p>
 
 ## Installation
+
+### Chrome Web Store
+Install GameBuddy from the [Chrome Web Store](https://chromewebstore.google.com/detail/blndmimoddockojkaopkklogifpgjcjc). Updates arrive automatically.
+
+> The store still lists it as **SteamBuddy 1.1** until version 2.0 has passed review.
+
+### From this repository
 1. Download the zip from the [latest release](../../releases/latest) and unpack it, or clone this repository.
 2. Open `chrome://extensions/` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick the unpacked folder.
