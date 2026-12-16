@@ -38,7 +38,7 @@ Links in the posts open the websites of the stores, which have their own privacy
 
 ## Deleting your data
 
-Ask in the [support server](https://discord.gg/VXhStGKrWu) and name your server. You need to be its owner or an admin. Everything stored for the server is then deleted.
+Ask in the [support server](https://discord.gg/X5YKZBh9xV) and name your server. You need to be its owner or an admin. Everything stored for the server is then deleted.
 
 ## Changes
 
@@ -46,4 +46,4 @@ This policy can change. The current version is always on this page, with the dat
 
 ## Contact
 
-Open an issue at https://github.com/SimpliAj/GameBuddy/issues or ask in the [support server](https://discord.gg/VXhStGKrWu).
+Open an issue at https://github.com/SimpliAj/GameBuddy/issues or ask in the [support server](https://discord.gg/X5YKZBh9xV).

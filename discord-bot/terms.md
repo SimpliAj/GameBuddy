@@ -40,4 +40,4 @@ See the [privacy policy](privacy.md).
 
 ## Contact
 
-Open an issue at https://github.com/SimpliAj/GameBuddy/issues or ask in the [support server](https://discord.gg/VXhStGKrWu).
+Open an issue at https://github.com/SimpliAj/GameBuddy/issues or ask in the [support server](https://discord.gg/X5YKZBh9xV).
