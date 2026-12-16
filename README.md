@@ -38,7 +38,7 @@ Install GameBuddy from the [Chrome Web Store](https://chromewebstore.google.com/
 Sign in to Steam, Epic Games and GOG in the same Chrome profile: GameBuddy claims with your own sessions and never sees your passwords.
 
 ## How auto-claim works
-- Free games are read from the stores' public data: Epic's free games feed, Steam's search for 100%-off games, and GOG's giveaway.
+- Free games are read from the stores' public data: Epic's free games feed and its search for 100%-off games, Steam's search for 100%-off games, and GOG's giveaway.
 - Claiming runs in background tabs that use your store login.
   - **Steam**: submits the game page's own free-license form, then checks the game shows as owned.
   - **Epic Games**: clicks **Get** and goes through the checkout. If Epic asks for a captcha or an age check, the tab comes to the front and waits for you.

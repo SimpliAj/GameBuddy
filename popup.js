@@ -245,7 +245,7 @@ function renderClaimed(s) {
 // ---------- settings ----------
 
 const isPlus = chrome.runtime.getManifest().name.endsWith('+');
-$('brandName').textContent = chrome.runtime.getManifest().name;
+$('brandName').textContent = chrome.runtime.getManifest().short_name || chrome.runtime.getManifest().name;
 if (!isPlus) document.querySelectorAll('.repacks-only').forEach((el) => el.remove());
 document.addEventListener('keydown', (e) => { if (e.key === 'Tab') document.body.classList.add('kbd'); });
 document.addEventListener('mousedown', () => document.body.classList.remove('kbd'));
@@ -363,7 +363,7 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 
 chrome.storage.local.get('freeGames', ({ freeGames }) => {
-  if (!freeGames?.updatedAt || freeGames.version !== 2 || Date.now() - freeGames.updatedAt > 30 * 60000) {
+  if (!freeGames?.updatedAt || freeGames.version !== 3 || Date.now() - freeGames.updatedAt > 30 * 60000) {
     chrome.runtime.sendMessage({ action: 'refreshFreeGames' });
   }
 });

@@ -11,6 +11,24 @@ const EPIC_API = 'https://store-site-backend-static-ipv4.ak.epicgames.com/freeGa
 // Epic prices the games in the country given here; taken from the browser's locale.
 const COUNTRY = (Intl.DateTimeFormat().resolvedOptions().locale.split('-')[1] || 'US').toUpperCase();
 const CURRENCY_SYMBOLS = { '€': 'EUR', '$': 'USD', '£': 'GBP', 'zł': 'PLN', 'kr': 'SEK', 'CHF': 'CHF', '¥': 'JPY', 'R$': 'BRL', 'pуб': 'RUB', '₽': 'RUB', 'TL': 'TRY', '₺': 'TRY' };
+// The promotions API only has Epic's own weekly giveaways. Games a publisher
+// discounts to 100% only show up in the store search.
+const EPIC_SEARCH = 'https://store.epicgames.com/graphql';
+const EPIC_SEARCH_QUERY = `query ($country: String!) {
+  Catalog {
+    searchStore(country: $country, locale: "en-US", count: 40, onSale: true, priceRange: "[0,0]") {
+      elements {
+        id title offerType productSlug
+        categories { path }
+        keyImages { type url }
+        catalogNs { mappings(pageType: "productHome") { pageSlug } }
+        offerMappings { pageSlug }
+        price(country: $country) { totalPrice { originalPrice discountPrice currencyCode } }
+        promotions { promotionalOffers { promotionalOffers { startDate endDate discountSetting { discountPercentage } } } }
+      }
+    }
+  }
+}`;
 const EPIC_STORE = 'https://store.epicgames.com/en-US';
 const STEAM_SEARCH = 'https://store.steampowered.com/search/results/?maxprice=free&specials=1&infinite=1&count=100&l=english';
 const STEAM_WORKER_URL = 'https://store.steampowered.com/';
@@ -18,7 +36,7 @@ const GOG_WORKER_URL = 'https://www.gog.com/en/';
 
 const TICK_ALARM = 'claimTick';
 // Bump when the shape of the stored free games list changes, so old lists are refetched.
-export const FREE_GAMES_VERSION = 2;
+export const FREE_GAMES_VERSION = 3;
 const SOON_ALARM = 'claimSoon';
 const RETRY_AFTER_MS = 20 * 60 * 60 * 1000;
 const WORKER_TIMEOUT_MS = 3 * 60 * 1000;
@@ -68,10 +86,12 @@ function decodeEntities(str) {
 }
 
 function epicSlug(game) {
+  // The offer's own page first: catalogNs is the base game's page, which is
+  // the wrong one for editions and DLC.
   const candidates = [
-    ...(game.catalogNs?.mappings || []).map((m) => m?.pageSlug),
     ...(game.offerMappings || []).map((m) => m?.pageSlug),
     game.productSlug,
+    ...(game.catalogNs?.mappings || []).map((m) => m?.pageSlug),
   ];
   for (const raw of candidates) {
     const slug = (raw || '').split('/').filter(Boolean)[0];
@@ -85,11 +105,30 @@ function freeOffer(groups) {
     .find((o) => o.discountSetting?.discountPercentage === 0) || null;
 }
 
-export async function fetchEpicGames() {
-  const res = await fetch(`${EPIC_API}&country=${COUNTRY}&allowCountries=${COUNTRY}`);
+async function epicElements(url, options) {
+  const res = await fetch(url, options);
   if (!res.ok) throw new Error(`Epic API answered ${res.status}`);
   const data = await res.json();
-  const elements = data?.data?.Catalog?.searchStore?.elements || [];
+  return data?.data?.Catalog?.searchStore?.elements || [];
+}
+
+export async function fetchEpicGames() {
+  const [weekly, discounted] = await Promise.all([
+    epicElements(`${EPIC_API}&country=${COUNTRY}&allowCountries=${COUNTRY}`),
+    epicElements(EPIC_SEARCH, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: EPIC_SEARCH_QUERY, variables: { country: COUNTRY } }),
+    }).catch((e) => {
+      console.warn('Epic search failed, showing weekly games only:', e);
+      return [];
+    }),
+  ]);
+  // A weekly game is in both lists, with different ids but the same page. The
+  // search entry wins because only it has the regular price.
+  const byPage = new Map([...weekly, ...discounted].map((g) => [epicSlug(g) || g.id, g]));
+  const elements = [...byPage.values()];
   const current = [];
   const upcoming = [];
   for (const g of elements) {
@@ -458,7 +497,9 @@ const GOLD = 0xf2b33d;
 
 const md = (text) => String(text).replace(/([\\*_~`|[\]<>#])/g, '\\$1');
 const text = (content) => ({ type: 10, content });
-const footer = () => text(`-# ${chrome.runtime.getManifest().name} · <t:${Math.floor(Date.now() / 1000)}:f>`);
+// The store name is long; short_name is the plain brand.
+const brandName = () => chrome.runtime.getManifest().short_name || chrome.runtime.getManifest().name;
+const footer = () => text(`-# ${brandName()} · <t:${Math.floor(Date.now() / 1000)}:f>`);
 
 function money(cents, currency) {
   try {
@@ -550,7 +591,7 @@ async function setWebhookProfile(webhookUrl) {
   const res = await fetch(webhookUrl, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: chrome.runtime.getManifest().name, avatar: `data:image/png;base64,${btoa(binary)}` }),
+    body: JSON.stringify({ name: brandName(), avatar: `data:image/png;base64,${btoa(binary)}` }),
   });
   if (res.ok) await chrome.storage.local.set({ webhookProfileFor: webhookUrl });
   else console.warn('Could not set the webhook picture:', res.status, await res.text());
@@ -562,7 +603,7 @@ export async function sendDiscord(webhookUrl, components, files = []) {
     const url = new URL(webhookUrl);
     url.searchParams.set('with_components', 'true');
     const payload = {
-      username: chrome.runtime.getManifest().name,
+      username: brandName(),
       flags: 1 << 15, // IS_COMPONENTS_V2
       components,
       attachments: files.map((f, id) => ({ id, filename: f.name })),
