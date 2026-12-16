@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img src="screenshots/overview.png" alt="GameBuddy popup: free games now, claimed inventory with money saved, and settings" width="100%">
+  <img src="screenshots/popup.png" alt="GameBuddy popup: free games now, claimed inventory with money saved, and settings" width="100%">
 </p>
 
 # GameBuddy

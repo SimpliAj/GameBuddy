@@ -14,12 +14,13 @@
   const CONFIRM_LABELS = ['i accept', 'i agree', 'add to library', 'place order'];
 
   // News from a cross-origin purchase frame (see epic-checkout.js).
-  const frame = { done: false, lastActivity: 0, captcha: false };
+  const frame = { done: false, lastActivity: 0, captcha: false, paid: false };
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.action !== 'claimWorker:epicFrame') return;
     frame.lastActivity = Date.now();
     if (msg.event === 'done') frame.done = true;
     if (msg.event === 'captcha') frame.captcha = true;
+    if (msg.event === 'paid') frame.paid = true;
   });
 
   // Epic's header sets isloggedin once it has loaded.
@@ -162,6 +163,7 @@
           deadline = Math.max(deadline, frame.lastActivity + 30000);
         }
         const docs = W.reachableDocuments();
+        if (frame.paid || docs.some(W.costsMoney)) return { status: 'failed', note: 'not free at checkout, nothing was ordered' };
 
         if (docs.some(W.isCaptchaVisible)) {
           if (!captchaShown) {

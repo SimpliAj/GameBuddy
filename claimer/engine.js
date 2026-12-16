@@ -214,10 +214,13 @@ export async function fetchSteamGames() {
   return games;
 }
 
+const isGamerPowerUrl = (link) => /^https:\/\/(www\.)?gamerpower\.com\//.test(link || '');
+
 // GamerPower links redirect to the store. Returns the store page, or null when
 // the giveaway is hosted somewhere else (keys, betas).
 async function storePage(link) {
-  const url = new URL((await fetch(link, { signal: AbortSignal.timeout(15000) })).url);
+  if (!isGamerPowerUrl(link)) return null;
+  const url = new URL((await fetch(link, { credentials: 'omit', signal: AbortSignal.timeout(15000) })).url);
   if (url.hostname === 'store.epicgames.com') {
     const key = url.pathname.match(/\/((?:p|bundles)\/[^/]+)/)?.[1];
     return key ? { key, url: `${EPIC_STORE}/${key}` } : null;
@@ -228,7 +231,7 @@ async function storePage(link) {
 
 // known: the games of the last list, so a link is only followed once.
 export async function fetchGamerPowerGames(known = []) {
-  const res = await fetch(GAMERPOWER_API, { signal: AbortSignal.timeout(15000) });
+  const res = await fetch(GAMERPOWER_API, { credentials: 'omit', signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`GamerPower answered ${res.status}`);
   const list = await res.json();
   const games = [];
@@ -251,7 +254,7 @@ export async function fetchGamerPowerGames(known = []) {
       title,
       url: page.url,
       giveaway: g.open_giveaway_url,
-      image: g.image || g.thumbnail || '',
+      image: [g.image, g.thumbnail].find(isGamerPowerUrl) || '',
       endDate: ends ? new Date(ends).toISOString() : null,
       claimable: true,
       kind: g.type === 'DLC' ? 'dlc' : 'game',

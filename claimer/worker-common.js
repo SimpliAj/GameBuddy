@@ -81,6 +81,12 @@ var ClaimWorker = globalThis.ClaimWorker || (() => {
       });
   }
 
+  // Last guard before an order: a checkout that shows a total above zero.
+  function costsMoney(doc) {
+    const totals = (doc.body?.innerText || '').matchAll(/(?:^|\n)[^\S\n]*total(?: price)?(?:[^\S\n]*\([^)\n]*\))?\s*:?\s*([^\d\n]{0,5}\d[\d.,]*)/gi);
+    return [...totals].some((m) => /[1-9]/.test(m[1]));
+  }
+
   function banner(message) {
     const el = document.createElement('div');
     el.textContent = message;
@@ -89,5 +95,5 @@ var ClaimWorker = globalThis.ClaimWorker || (() => {
     return () => el.remove();
   }
 
-  return { sleep, jitter, getJob, startHeartbeat, finish, reportLogin, needsUser, text, findButton, press, reachableDocuments, isCaptchaVisible, banner };
+  return { sleep, jitter, getJob, startHeartbeat, finish, reportLogin, needsUser, text, findButton, press, reachableDocuments, isCaptchaVisible, costsMoney, banner };
 })();

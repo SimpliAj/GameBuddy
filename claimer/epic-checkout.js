@@ -46,6 +46,10 @@
         tell('done');
         return;
       }
+      if (W.costsMoney(document)) {
+        tell('paid');
+        return;
+      }
       if (W.isCaptchaVisible(document)) {
         if (!captcha) {
           captcha = true;
