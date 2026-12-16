@@ -9,9 +9,7 @@ This policy covers the GameBuddy Discord bot. The Chrome extension has [its own 
 When an admin runs `/setup`, the bot stores for that server:
 
 * the server ID
-* the ID of the channel for the posts
-* the ID of the role to ping, if one was chosen
-* the chosen stores and the time of the setup
+* for each store: whether it is on, the ID of the channel for the posts, the ID of the role to ping (if one was chosen) and the time of the setup
 
 It also stores which games were already posted in the server and when, so no game is posted twice.
 
@@ -34,7 +32,7 @@ Links in the posts open the websites of the stores, which have their own privacy
 
 ## How long data is kept
 
-`/stop` ends the posts and removes the stored channel. The other settings and the list of posted games stay stored, also after the bot was removed from the server, until you ask for them to be deleted. Deleted data can remain in backups for a limited time.
+`/stop` ends the posts and deletes the stores, channels and roles you chose. If the bot was removed from the server, they are deleted the next time it tries to post there. The server ID with the list of already posted games stays stored until you ask for it to be deleted. Deleted data can remain in backups for a limited time.
 
 ## Deleting your data
 
