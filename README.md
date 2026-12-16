@@ -79,4 +79,6 @@ Issues and pull requests are welcome.
 This project is licensed under the [MIT License](LICENSE). See the `LICENSE` file for details.
 
 ## Privacy
-See the [privacy policy](privacypolicy.md). GameBuddy has no server and collects no data.
+See the [privacy policy](privacypolicy.md). The GameBuddy extension has no server and collects no data.
+
+The Discord bot has its own [terms of service](discord-bot/terms.md) and [privacy policy](discord-bot/privacy.md).
