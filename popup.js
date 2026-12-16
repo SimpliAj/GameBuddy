@@ -250,11 +250,6 @@ if (!isPlus) document.querySelectorAll('.repacks-only').forEach((el) => el.remov
 document.addEventListener('keydown', (e) => { if (e.key === 'Tab') document.body.classList.add('kbd'); });
 document.addEventListener('mousedown', () => document.body.classList.remove('kbd'));
 
-function setActionIcon(redirectOn) {
-  const icon = redirectOn ? 'OIS-active.png' : 'OIS-offline.png';
-  chrome.action.setIcon({ path: { 16: icon, 32: icon, 48: icon, 128: icon } });
-}
-
 const toggles = [...document.querySelectorAll('.switch[data-key]')];
 chrome.storage.local.get(toggles.map((t) => t.dataset.key), (stored) => {
   for (const t of toggles) {
@@ -270,7 +265,6 @@ for (const t of toggles) {
     t.setAttribute(attr, String(value));
     chrome.storage.local.set({ [t.dataset.key]: value });
     if (t.dataset.key === 'autoClaimEnabled') chrome.runtime.sendMessage({ action: 'updateAutoClaimSettings' });
-    if (t.dataset.key === 'redirectEnabled') setActionIcon(value);
     if ('reloadSteam' in t.dataset) chrome.runtime.sendMessage({ action: 'reloadSteamTabs' });
   });
 }
@@ -363,7 +357,7 @@ chrome.storage.onChanged.addListener((changes) => {
 });
 
 chrome.storage.local.get('freeGames', ({ freeGames }) => {
-  if (!freeGames?.updatedAt || freeGames.version !== 3 || Date.now() - freeGames.updatedAt > 30 * 60000) {
+  if (!freeGames?.updatedAt || freeGames.version !== 4 || Date.now() - freeGames.updatedAt > 30 * 60000) {
     chrome.runtime.sendMessage({ action: 'refreshFreeGames' });
   }
 });

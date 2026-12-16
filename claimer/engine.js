@@ -34,9 +34,12 @@ const STEAM_SEARCH = 'https://store.steampowered.com/search/results/?maxprice=fr
 const STEAM_WORKER_URL = 'https://store.steampowered.com/';
 const GOG_WORKER_URL = 'https://www.gog.com/en/';
 
+// Lists more free Epic and GOG games than the stores' own feeds (also used by the GameBuddy Discord bot).
+const GAMERPOWER_API = 'https://www.gamerpower.com/api/giveaways';
+
 const TICK_ALARM = 'claimTick';
 // Bump when the shape of the stored free games list changes, so old lists are refetched.
-export const FREE_GAMES_VERSION = 3;
+export const FREE_GAMES_VERSION = 4;
 const SOON_ALARM = 'claimSoon';
 const RETRY_AFTER_MS = 20 * 60 * 60 * 1000;
 const WORKER_TIMEOUT_MS = 3 * 60 * 1000;
@@ -211,6 +214,55 @@ export async function fetchSteamGames() {
   return games;
 }
 
+// GamerPower links redirect to the store. Returns the store page, or null when
+// the giveaway is hosted somewhere else (keys, betas).
+async function storePage(link) {
+  const url = new URL((await fetch(link, { signal: AbortSignal.timeout(15000) })).url);
+  if (url.hostname === 'store.epicgames.com') {
+    const key = url.pathname.match(/\/((?:p|bundles)\/[^/]+)/)?.[1];
+    return key ? { key, url: `${EPIC_STORE}/${key}` } : null;
+  }
+  if (/^(www\.)?gog\.com$/.test(url.hostname)) return { url: url.origin + url.pathname };
+  return null;
+}
+
+// known: the games of the last list, so a link is only followed once.
+export async function fetchGamerPowerGames(known = []) {
+  const res = await fetch(GAMERPOWER_API, { signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new Error(`GamerPower answered ${res.status}`);
+  const list = await res.json();
+  const games = [];
+  // With no giveaways it answers an object instead of a list.
+  for (const g of Array.isArray(list) ? list : []) {
+    const platform = /Epic Games Store/i.test(g.platforms) ? 'epic' : /\bGOG\b/i.test(g.platforms) ? 'gog' : null;
+    if (!platform || g.status !== 'Active' || !['Game', 'DLC', 'Early Access'].includes(g.type)) continue;
+    if (/\b(keys?|codes?|beta|playtest)\b/i.test(g.title)) continue;
+    const ends = Date.parse(`${(g.end_date || '').replace(' ', 'T')}Z`) || null;
+    const published = Date.parse(`${(g.published_date || '').replace(' ', 'T')}Z`) || 0;
+    // Entries without an end date can stay listed for years.
+    if (ends ? ends < Date.now() : Date.now() - published > 30 * 24 * 60 * 60 * 1000) continue;
+    const before = known.find((k) => k.giveaway === g.open_giveaway_url);
+    const page = before ? { key: before.key, url: before.url } : await storePage(g.open_giveaway_url).catch(() => null);
+    if (!page) continue;
+    const title = g.title.replace(/\s*\((Epic Games|GOG|PC)\)/gi, '').replace(/\s+Giveaway$/i, '').trim();
+    games.push({
+      platform,
+      key: page.key || `gog-${title.toLowerCase()}`, // the GOG worker builds the same key
+      title,
+      url: page.url,
+      giveaway: g.open_giveaway_url,
+      image: g.image || g.thumbnail || '',
+      endDate: ends ? new Date(ends).toISOString() : null,
+      claimable: true,
+      kind: g.type === 'DLC' ? 'dlc' : 'game',
+      ...(/^\$\d/.test(g.worth) ? parsePrice(g.worth) : {}),
+    });
+  }
+  return games;
+}
+
+const plainTitle = (g) => g.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
 // Claims recorded before prices and covers were saved get them from the
 // current store data when the same game is still listed.
 async function backfillHistory(freeGames) {
@@ -245,6 +297,17 @@ export async function refreshFreeGames() {
     next.steam = await fetchSteamGames();
   } catch (e) {
     errors.push(`Steam: ${e.message}`);
+  }
+  try {
+    const extra = await fetchGamerPowerGames([...(freeGames.epic || []), ...(freeGames.gog || [])]);
+    const epic = next.epic || [];
+    // The store's own entry wins: it has the price in the user's currency.
+    const own = epic.filter((g) => !g.giveaway);
+    next.epic = [...own, ...extra.filter((g) => g.platform === 'epic' && !own.some((o) => o.key === g.key || plainTitle(o) === plainTitle(g)))];
+    const gog = extra.filter((g) => g.platform === 'gog');
+    next.gog = gog.length ? gog : (next.gog || []).filter((g) => !g.giveaway);
+  } catch (e) {
+    console.warn('GamerPower failed, showing the stores\' own lists only:', e.message);
   }
   await chrome.storage.local.set({ freeGames: next });
   await backfillHistory(next);
@@ -580,8 +643,9 @@ function testMessage() {
 // can be given a picture directly.
 async function setWebhookProfile(webhookUrl) {
   const { webhookProfileFor } = await chrome.storage.local.get('webhookProfileFor');
-  if (webhookProfileFor === webhookUrl) return;
-  const blob = await (await fetch(chrome.runtime.getURL('OIS.png'))).blob();
+  const profile = `${webhookUrl}#logo2`; // bump when the logo changes, so webhooks set up before get the new one
+  if (webhookProfileFor === profile) return;
+  const blob = await (await fetch(chrome.runtime.getURL('icons/avatar.png'))).blob();
   const bitmap = await createImageBitmap(blob, { resizeWidth: 256, resizeHeight: 256, resizeQuality: 'high' });
   const canvas = new OffscreenCanvas(256, 256);
   canvas.getContext('2d').drawImage(bitmap, 0, 0);
@@ -593,7 +657,7 @@ async function setWebhookProfile(webhookUrl) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name: brandName(), avatar: `data:image/png;base64,${btoa(binary)}` }),
   });
-  if (res.ok) await chrome.storage.local.set({ webhookProfileFor: webhookUrl });
+  if (res.ok) await chrome.storage.local.set({ webhookProfileFor: profile });
   else console.warn('Could not set the webhook picture:', res.status, await res.text());
 }
 
@@ -623,12 +687,28 @@ export async function sendDiscord(webhookUrl, components, files = []) {
 function notify(title, message, isProblem = false) {
   chrome.notifications.create({
     type: 'basic',
-    iconUrl: isProblem ? 'OIS-offline.png' : 'OIS-active.png',
+    iconUrl: isProblem ? 'icons/icon-off-128.png' : 'icons/icon-128.png',
     title,
     message: message.slice(0, 400),
     priority: isProblem ? 2 : 1,
   });
 }
+
+// ---------- toolbar icon ----------
+
+// Green while GameBuddy claims on its own, grey while it doesn't.
+async function updateIcon() {
+  const { autoClaimEnabled, listOnly } = await getSettings();
+  const on = autoClaimEnabled && !listOnly;
+  const path = Object.fromEntries([16, 32, 48, 128].map((size) => [size, `/icons/icon${on ? '' : '-off'}-${size}.png`]));
+  await chrome.action.setIcon({ path });
+  await chrome.action.setTitle({ title: `GameBuddy: auto-claim is ${on ? 'on' : 'off'}` });
+}
+
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && ('autoClaimEnabled' in changes || 'listOnly' in changes)) updateIcon();
+});
+updateIcon(); // Chrome goes back to the manifest's icon on every start
 
 // ---------- scheduling ----------
 

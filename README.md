@@ -1,4 +1,8 @@
 <p align="center">
+  <img src="screenshots/banner.png" alt="GameBuddy: free games, claimed for you" width="100%">
+</p>
+
+<p align="center">
   <img src="screenshots/overview.png" alt="GameBuddy popup: free games now, claimed inventory with money saved, and settings" width="100%">
 </p>
 
@@ -15,6 +19,8 @@ Formerly **SteamBuddy**. Version 2.0 adds Epic Games and GOG, a new popup, Disco
 - **Store sign-in status**: see at a glance whether you are signed in to each store, with a direct sign-in link.
 - **Only list, never claim** mode, and a filter to skip Steam games below a chosen review score.
 - **Discord**: one post per claimed game (picture, store, price, link) and one post when something needs your attention. Paste a webhook URL in Settings and press Test.
+- **Discord bot**: [add GameBuddy to your server](https://discord.com/oauth2/authorize?client_id=1582770011070529660&scope=bot+applications.commands&permissions=150528) and it posts every new free game there. Run `/setup` to pick the channel and stores.
+- **Toolbar icon**: green while auto-claim is on, grey while it is off.
 - **Sync between computers**: your inventory and settings follow your Chrome profile.
 - **On Steam pages**: a review chip under the game title, and Steam store links open in the Steam app.
 
@@ -27,8 +33,6 @@ Formerly **SteamBuddy**. Version 2.0 adds Epic Games and GOG, a new popup, Disco
 ### Chrome Web Store
 Install GameBuddy from the [Chrome Web Store](https://chromewebstore.google.com/detail/blndmimoddockojkaopkklogifpgjcjc). Updates arrive automatically.
 
-> The store still lists it as **SteamBuddy 1.1** until version 2.0 has passed review.
-
 ### From this repository
 1. Download the zip from the [latest release](../../releases/latest) and unpack it, or clone this repository.
 2. Open `chrome://extensions/` and turn on **Developer mode** (top right).
@@ -38,7 +42,7 @@ Install GameBuddy from the [Chrome Web Store](https://chromewebstore.google.com/
 Sign in to Steam, Epic Games and GOG in the same Chrome profile: GameBuddy claims with your own sessions and never sees your passwords.
 
 ## How auto-claim works
-- Free games are read from the stores' public data: Epic's free games feed and its search for 100%-off games, Steam's search for 100%-off games, and GOG's giveaway.
+- Free games are read from the stores' public data: Epic's free games feed and its search for 100%-off games, Steam's search for 100%-off games, and GOG's giveaway. [GamerPower](https://www.gamerpower.com) adds more free Epic Games and GOG games.
 - Claiming runs in background tabs that use your store login.
   - **Steam**: submits the game page's own free-license form, then checks the game shows as owned.
   - **Epic Games**: clicks **Get** and goes through the checkout. If Epic asks for a captcha or an age check, the tab comes to the front and waits for you.
@@ -62,6 +66,7 @@ Claimed games, the list of owned games and your settings are kept in Chrome's sy
 - `claimer/engine.js`: lists free games, schedules runs, opens claim tabs, records results, notifications and Discord posts.
 - `claimer/sync.js`: sync between computers.
 - `claimer/*-worker.js`, `claimer/epic-checkout.js`: the store-specific claim steps.
+- `icons/`: the logo, green (auto-claim on) and grey (off).
 - `fonts/`: Barlow and Barlow Condensed (SIL Open Font License).
 
 ## Credits

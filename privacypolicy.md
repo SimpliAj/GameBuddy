@@ -1,6 +1,6 @@
 # Privacy Policy – GameBuddy
 
-**Last updated:** December 14, 2026
+**Last updated:** December 16, 2026
 
 GameBuddy (formerly SteamBuddy) is a browser extension that claims free games on Steam, Epic Games and GOG for the user, lists the games that are free right now, and opens Steam Store links in the Steam client.
 
@@ -45,7 +45,7 @@ If, and only if, the user enters a Discord webhook URL, GameBuddy posts claimed 
 
 ## Remote Services
 
-GameBuddy does not execute remotely hosted code. It contacts Steam, Epic Games and GOG to list and claim free games, and Discord only as described above.
+GameBuddy does not execute remotely hosted code. It contacts Steam, Epic Games and GOG to list and claim free games, [GamerPower](https://www.gamerpower.com) to find more free Epic Games and GOG games, and Discord only as described above. The request to GamerPower contains no information about the user or their games.
 
 ## Data Sharing
 

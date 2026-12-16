@@ -9,7 +9,7 @@
 </head>
 <body>
   <header>
-    <img src="OIS.png" alt="">
+    <img src="icons/icon-128.png" alt="">
     <h1><span class="product-name">GameBuddy</span> help</h1>
     <a class="discord" href="https://discord.gg/VXhStGKrWu" target="_blank">Questions or bugs? Ask on Discord</a>
   </header>
@@ -29,7 +29,7 @@
       <h2>Auto-claim</h2>
       <p>Turn it on in <b>Settings</b> and pick the stores. GameBuddy then checks for free games on its own and adds them to your accounts. <b>Claim now</b> on the Free now page starts a run right away.</p>
       <h3>Before the first run</h3>
-      <p>Sign in to each store in this Chrome profile. GameBuddy claims with your own login and never sees your password. The coloured dots at the bottom of the Free now page show the sign-in state: green is signed in, red means you need to sign in (click it). <b>Check now</b> in Settings tests all three stores.</p>
+      <p>Sign in to each store in this Chrome profile. GameBuddy claims with your own login and never sees your password. The coloured dots at the bottom of the Free now page show the sign-in state: green is signed in, red means you need to sign in (click it). <b>Check sign-in</b> in Settings tests all three stores.</p>
       <h3>What happens in each store</h3>
       <dl>
         <dt>Steam</dt>
@@ -42,7 +42,7 @@
       <h3>Options</h3>
       <ul>
         <li><b>How often</b>: when Chrome starts, every 1, 6 or 12 hours, or daily. A computer that was asleep catches up when it wakes.</li>
-        <li><b>Only list games, don't claim</b>: GameBuddy shows the free games but leaves claiming to you.</li>
+        <li><b>Only show free games, never claim</b>: GameBuddy shows the free games but leaves claiming to you.</li>
         <li><b>Skip Steam games rated below</b>: ignores free Steam games with a lower share of positive reviews.</li>
       </ul>
       <p>Games already in your library are remembered and skipped. A game that could not be claimed is tried again after about 20 hours.</p>
@@ -56,6 +56,9 @@
         <dt>Claimed</dt>
         <dd>Everything GameBuddy claimed for you, with the regular price of each game and the total you saved. New claims are marked until you open the popup again; the number on the toolbar icon counts them too.</dd>
         <dt>Settings</dt>
+        <dd>Stores, how often to claim, Steam helpers and Discord.</dd>
+        <dt>The toolbar icon</dt>
+        <dd>Green: GameBuddy claims free games on its own. Grey: auto-claim is off, or it only lists games.</dd>
       </dl>
     </section>
 
@@ -63,7 +66,7 @@
       <h2>Steam helpers</h2>
       <dl>
         <dt>Open store links in the Steam app</dt>
-        <dd>Steam store links, also from PatchBot, open in the Steam client instead of the browser. The toolbar icon shows whether this is on.</dd>
+        <dd>Steam store links, also from PatchBot, open in the Steam client instead of the browser.</dd>
         <dt>Review summary under the title</dt>
         <dd>Adds a small chip under the game title with the share of positive reviews. Hover it for the number of reviews.</dd>
         <dt>Age check</dt>
@@ -73,18 +76,19 @@
 
     <section id="notifications">
       <h2>Notifications</h2>
-      <p>Chrome shows a notification when games were claimed or when a store needs you (sign-in, captcha). To also get a message in Discord, paste a channel webhook into <b>Settings → Discord webhook</b> and press <b>Test</b>. In Discord: channel settings → Integrations → Webhooks → New webhook → Copy URL.</p>
+      <p>Chrome shows a notification when games were claimed or when a store needs you (sign-in, captcha). To also get a message in Discord, paste a channel webhook into <b>Settings → Discord</b> and press <b>Test</b>. In Discord: channel settings → Integrations → Webhooks → New webhook → Copy URL.</p>
+      <p>The <a href="https://discord.com/oauth2/authorize?client_id=1582770011070529660&amp;scope=bot+applications.commands&amp;permissions=150528" target="_blank">GameBuddy Discord bot</a> posts every new free game in your server, for everyone to see. Add it, then run <b>/setup</b> there.</p>
     </section>
 
     <section id="trouble">
       <h2>When something doesn't work</h2>
       <dl>
         <dt>A store dot is red</dt>
-        <dd>Click it, sign in, then press Check now in Settings.</dd>
+        <dd>Click it, sign in, then press Check sign-in in Settings.</dd>
         <dt>Epic says "checkout did not finish"</dt>
         <dd>Epic sometimes needs a captcha. Press Claim now and watch for the tab that comes to the front.</dd>
         <dt>Nothing happens on Claim now</dt>
-        <dd>Make sure at least one store is selected in Settings and "Only list games" is off. Hover a store dot to see what happened to each game in the last run.</dd>
+        <dd>Make sure at least one store is selected in Settings and "Only show free games, never claim" is off. Hover a store dot to see what happened to each game in the last run.</dd>
         <dt>Steam links still open in the browser</dt>
         <dd>Check that the Steam client is installed and "Open store links in the Steam app" is on.</dd>
       </dl>
