@@ -108,6 +108,8 @@ function freeOffer(groups) {
     .find((o) => o.discountSetting?.discountPercentage === 0) || null;
 }
 
+const isFreeNow = (g) => !!freeOffer(g.promotions?.promotionalOffers) && g.price?.totalPrice?.discountPrice === 0;
+
 async function epicElements(url, options) {
   const res = await fetch(url, options);
   if (!res.ok) throw new Error(`Epic API answered ${res.status}`);
@@ -128,23 +130,31 @@ export async function fetchEpicGames() {
       return [];
     }),
   ]);
-  // A weekly game is in both lists, with different ids but the same page. The
-  // search entry wins because only it has the regular price.
-  const byPage = new Map([...weekly, ...discounted].map((g) => [epicSlug(g) || g.id, g]));
+  // A weekly game is usually in both lists, with different ids but the same page.
+  // The weekly list decides that it is free (the search can lag behind or have
+  // another offer of the same page), the search adds the regular price.
+  const byPage = new Map(discounted.map((g) => [epicSlug(g) || g.id, g]));
+  for (const g of weekly) {
+    const page = epicSlug(g) || g.id;
+    const found = byPage.get(page);
+    if (found && isFreeNow(found) && !isFreeNow(g)) continue;
+    const same = found && plainTitle(found) === plainTitle(g) && found.price?.totalPrice?.originalPrice;
+    byPage.set(page, same ? { ...g, offerType: found.offerType, price: { totalPrice: { ...found.price.totalPrice, discountPrice: g.price?.totalPrice?.discountPrice } } } : g);
+  }
   const elements = [...byPage.values()];
   const current = [];
   const upcoming = [];
   for (const g of elements) {
     const nowOffer = freeOffer(g.promotions?.promotionalOffers);
     const nextOffer = freeOffer(g.promotions?.upcomingPromotionalOffers);
-    const isFreeNow = !!nowOffer && g.price?.totalPrice?.discountPrice === 0;
-    if (!isFreeNow && !nextOffer) continue;
+    const free = isFreeNow(g);
+    if (!free && !nextOffer) continue;
 
     const slug = epicSlug(g);
     const isBundle = (g.categories || []).some((c) => c.path === 'bundles');
     const image = (g.keyImages || []).find((i) => i.type === 'OfferImageWide')
       || (g.keyImages || []).find((i) => i.type === 'Thumbnail') || g.keyImages?.[0];
-    const offer = isFreeNow ? nowOffer : nextOffer;
+    const offer = free ? nowOffer : nextOffer;
     const game = {
       platform: 'epic',
       key: slug ? `${isBundle ? 'bundles' : 'p'}/${slug}` : `title:${g.title}`,
@@ -159,7 +169,7 @@ export async function fetchEpicGames() {
       priceCents: g.price?.totalPrice?.originalPrice || 0,
       currency: g.price?.totalPrice?.currencyCode || '',
     };
-    (isFreeNow ? current : upcoming).push(game);
+    (free ? current : upcoming).push(game);
   }
   const currentTitles = new Set(current.map((g) => g.title));
   return { current, upcoming: upcoming.filter((g) => !currentTitles.has(g.title)) };
