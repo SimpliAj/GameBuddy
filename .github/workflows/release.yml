@@ -107,11 +107,11 @@ jobs:
           fi
           # web-ext reads the credentials from these, so they stay out of the command line. Spaces from copying are dropped.
           export WEB_EXT_API_KEY=$(printf %s "$AMO_JWT_ISSUER" | tr -d '[:space:]') WEB_EXT_API_SECRET=$(printf %s "$AMO_JWT_SECRET" | tr -d '[:space:]')
+          echo "::add-mask::$WEB_EXT_API_KEY"; echo "::add-mask::$WEB_EXT_API_SECRET"
           if ! [[ $WEB_EXT_API_KEY =~ ^user:[0-9]+:[0-9]+$ ]]; then
-            echo "::error::AMO_JWT_ISSUER should look like user:12345:678 (it has ${#WEB_EXT_API_KEY} characters and starts with '${WEB_EXT_API_KEY:0:5}'). Was the JWT secret pasted there?"
+            echo "::error::AMO_JWT_ISSUER does not look like user:<number>:<number>. Copy the JWT issuer, not the JWT secret."
             exit 1
           fi
-          echo "JWT issuer has the right format, secret has ${#WEB_EXT_API_SECRET} characters"
           mkdir firefox && cd firefox && unzip -q "../$(echo "$NAME" | tr A-Z a-z)-firefox-${TAG#v}.zip"
           # The metadata is only used the first time, when the listing is created.
           npx --yes web-ext@10.10.0 sign --channel listed --amo-metadata ../.github/amo-metadata.json --approval-timeout 0
