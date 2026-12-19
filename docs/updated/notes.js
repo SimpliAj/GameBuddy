@@ -43,11 +43,12 @@ async function show() {
   $('date').textContent = day(top.published_at, 'long');
   $('date').dateTime = top.published_at;
   $('changes').innerHTML = render(top.body);
-  $('history').innerHTML = releases.filter((r) => r !== top).map((r) => `<li>
+  // Versions from before the GitHub releases stay in the page below these.
+  $('history').insertAdjacentHTML('afterbegin', releases.filter((r) => r !== top).map((r) => `<li>
       <div><h3>${esc(version(r.tag_name))}</h3><time datetime="${esc(r.published_at)}">${day(r.published_at, 'short')}</time></div>
       <div class="notes">${render(r.body)}</div>
-    </li>`).join('');
-  $('earlier').hidden = releases.length < 2;
+    </li>`).join(''));
+  $('earlier').hidden = !$('history').children.length;
 }
 
 show().catch((e) => {
