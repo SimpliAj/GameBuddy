@@ -39,9 +39,14 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
+      # The build and upload scripts come from the newest commit, so an older tag can be submitted again.
+      - uses: actions/checkout@v7
+        with:
+          path: ci
+          sparse-checkout: .github
 
       - name: Build zips
-        run: python3 .github/scripts/build-zips.py "$NAME" "$TAG"
+        run: python3 ci/.github/scripts/build-zips.py "$NAME" "$TAG"
 
       - name: Attach zip to the release
         env:
@@ -59,7 +64,7 @@ jobs:
             echo "::warning::CWS_SERVICE_ACCOUNT or CWS_PUBLISHER_ID is not set, nothing was sent to the Chrome Web Store."
             exit 0
           fi
-          node .github/scripts/cws.mjs "$(echo "$NAME" | tr A-Z a-z)-store-${TAG#v}.zip"
+          node ci/.github/scripts/cws.mjs "$(echo "$NAME" | tr A-Z a-z)-store-${TAG#v}.zip"
 
       - name: Firefox Add-ons - upload and submit for review
         if: env.STORES == 'all' || env.STORES == 'firefox'
@@ -74,7 +79,7 @@ jobs:
           mkdir firefox && cd firefox && unzip -q "../$(echo "$NAME" | tr A-Z a-z)-firefox-${TAG#v}.zip"
           # The metadata is only used the first time, when the listing is created.
           npx --yes web-ext@8 sign --channel listed --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
-            --amo-metadata ../.github/amo-metadata.json --approval-timeout 0
+            --amo-metadata ../ci/.github/amo-metadata.json --approval-timeout 0
 
       - name: Keep the store zips
         uses: actions/upload-artifact@v7
