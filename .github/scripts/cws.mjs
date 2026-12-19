@@ -1,5 +1,6 @@
 // Uploads a zip to the Chrome Web Store and submits it for review.
-// env: CWS_SERVICE_ACCOUNT (the service account's JSON key), CWS_PUBLISHER_ID, CWS_EXTENSION_ID
+// env: CWS_SERVICE_ACCOUNT (the service account's JSON key), CWS_PUBLISHER_ID, CWS_EXTENSION_ID,
+//      CWS_REPLACE_PENDING=true to cancel a version that is still in review first (Google refuses a new one until then)
 // usage: node cws.mjs <store zip>
 import { createSign } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -30,6 +31,14 @@ async function accessToken() {
 }
 
 const token = await accessToken();
+if (process.env.CWS_REPLACE_PENDING === 'true') {
+  const status = await call('GET', `${API}/v2/${item}:fetchStatus`, token);
+  const pending = status.submittedItemRevisionStatus?.state === 'PENDING_REVIEW';
+  if (pending) {
+    await call('POST', `${API}/v2/${item}:cancelSubmission`, token, '{}');
+    console.log('Cancelled the version that was still in review');
+  }
+}
 let upload = await call('POST', `${API}/upload/v2/${item}:upload`, token, readFileSync(process.argv[2]));
 for (let i = 0; upload.uploadState === 'IN_PROGRESS' && i < 30; i++) {
   await new Promise((r) => setTimeout(r, 10000));

@@ -11,6 +11,10 @@ on:
       tag:
         description: Release tag to build again, e.g. v2.0.4
         required: true
+      replace_pending:
+        description: Cancel a version that is still in review and submit this one instead
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,6 +44,7 @@ jobs:
         env:
           CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_REPLACE_PENDING: ${{ inputs.replace_pending || vars.CWS_REPLACE_PENDING }}
         run: |
           if [ -z "$CWS_SERVICE_ACCOUNT" ] || [ -z "$CWS_PUBLISHER_ID" ]; then
             echo "::warning::CWS_SERVICE_ACCOUNT or CWS_PUBLISHER_ID is not set, nothing was sent to the Chrome Web Store."
