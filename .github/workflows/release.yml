@@ -1,0 +1,54 @@
+# On every published GitHub release: build the zips, attach the one for "Load unpacked" to the release,
+# upload the other one to the Chrome Web Store and submit it for review.
+# Needs the repo secret CWS_SERVICE_ACCOUNT and the repo variable CWS_PUBLISHER_ID; without them it stops after the zips.
+name: Release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to build again, e.g. v2.0.4
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  NAME: GameBuddy
+  CWS_EXTENSION_ID: blndmimoddockojkaopkklogifpgjcjc
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Build zips
+        run: python3 .github/scripts/build-zips.py "$NAME" "$TAG"
+
+      - name: Attach zip to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "$TAG" "$NAME-${TAG#v}.zip" --clobber
+
+      - name: Upload to the Chrome Web Store and submit for review
+        env:
+          CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+        run: |
+          if [ -z "$CWS_SERVICE_ACCOUNT" ] || [ -z "$CWS_PUBLISHER_ID" ]; then
+            echo "::warning::CWS_SERVICE_ACCOUNT or CWS_PUBLISHER_ID is not set, nothing was sent to the Chrome Web Store."
+            exit 0
+          fi
+          node .github/scripts/cws.mjs "$(echo "$NAME" | tr A-Z a-z)-store-${TAG#v}.zip"
+
+      - name: Keep the store zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: store-zip
+          path: '*-store-*.zip'
