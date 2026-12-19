@@ -1,6 +1,105 @@
 <!DOCTYPE html>
+<html lang="en">
+<head>
 <meta charset="utf-8">
-<title>GameBuddy</title>
-<meta http-equiv="refresh" content="0; url=updated/">
-<link rel="canonical" href="updated/">
-<a href="updated/">What's new in GameBuddy</a>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GameBuddy: free games on Steam, Epic Games and GOG, claimed for you</title>
+<meta name="description" content="GameBuddy is a free browser extension for Chrome, Firefox, Brave and Opera that claims free games for you on Steam, Epic Games and GOG.">
+<link rel="icon" href="logo.svg">
+<style>
+@font-face { font-family: 'Barlow'; font-weight: 400; src: url('fonts/barlow-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Barlow'; font-weight: 600; src: url('fonts/barlow-600.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('fonts/barlow-condensed-700.woff2') format('woff2'); font-display: swap; }
+:root { --bg: #15171d; --surface: #1e222b; --line: #2c313c; --text: #e9ebef; --soft: #c3c8d1; --muted: #8b93a1; --gold: #f2b33d; --green: #00f58f; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.55 Barlow, system-ui, sans-serif; }
+a { color: var(--gold); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 4px; }
+.page { max-width: 68rem; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font: 700 1.5rem/1 'Barlow Condensed', sans-serif; color: var(--text); text-decoration: none; }
+.brand img { width: 2.25rem; height: 2.25rem; }
+.top nav { display: flex; gap: 1.25rem; font-size: .95rem; }
+.top nav a { color: var(--muted); text-decoration: none; }
+.top nav a:hover { color: var(--text); }
+
+.hero { margin: 4.5rem 0 3.5rem; max-width: 44rem; }
+.hero h1 { margin: 0 0 1rem; font: 700 clamp(3.4rem, 9vw, 6.4rem)/.9 'Barlow Condensed', sans-serif; letter-spacing: -.015em; }
+.hero h1 span { display: block; color: var(--gold); }
+.hero p { margin: 0 0 2rem; color: var(--soft); font-size: 1.2rem; max-width: 36rem; }
+
+.get { display: flex; flex-wrap: wrap; gap: .75rem; }
+.btn { display: inline-flex; align-items: center; gap: .6rem; padding: .85rem 1.3rem; border-radius: 10px; font-weight: 600; text-decoration: none; color: var(--text); background: var(--surface); border: 1px solid var(--line); }
+.btn:hover { border-color: var(--muted); }
+.btn.main { background: var(--gold); border-color: var(--gold); color: #15171d; }
+.btn.main:hover { background: #ffc65a; }
+.works { margin: 1rem 0 0; color: var(--muted); font-size: .95rem; }
+
+.shot { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--line); }
+
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 2rem 2.5rem; margin: 4rem 0 0; padding: 0; list-style: none; }
+.facts b { display: block; margin-bottom: .2rem; font: 700 1.45rem/1.1 'Barlow Condensed', sans-serif; }
+.facts span { color: var(--soft); }
+
+.bot { margin-top: 4rem; padding: 1.5rem 1.75rem; border-radius: 14px; background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
+.bot p { margin: 0; color: var(--soft); max-width: 40rem; }
+.bot b { color: var(--text); }
+
+footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
+footer a { color: var(--muted); }
+@media (max-width: 34rem) { .top nav a:not(:first-child) { display: none; } .hero { margin-top: 3rem; } }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="brand" href="./"><img src="logo.svg" alt="">GameBuddy</a>
+    <nav><a href="updated/">What's new</a><a href="https://github.com/SimpliAj/GameBuddy">GitHub</a></nav>
+  </header>
+
+  <section class="hero">
+    <h1>Free games,<span>claimed for you.</span></h1>
+    <p>GameBuddy watches Steam, Epic Games and GOG and adds every free game to your account, while you do other things. It keeps a list of what it got you and how much you saved.</p>
+    <div class="get" id="get">
+      <a class="btn" id="chrome" href="https://chromewebstore.google.com/detail/blndmimoddockojkaopkklogifpgjcjc">
+        <span>Add to Chrome</span></a>
+      <a class="btn" id="firefox" href="https://addons.mozilla.org/firefox/addon/gamebuddy-free-games/">
+        <span>Add to Firefox</span></a>
+    </div>
+    <p class="works">Works in Chrome, Firefox, Brave, Opera, Opera GX and Vivaldi. Free, no account needed.</p>
+  </section>
+
+  <img class="shot" src="popup.webp" width="1600" height="813" alt="GameBuddy's popup: the games that are free right now, the games it claimed with the money saved, and the settings">
+
+  <ul class="facts">
+    <li><b>Three stores</b><span>Steam, Epic Games and GOG. Pick the ones you use.</span></li>
+    <li><b>On its own schedule</b><span>When the browser starts, every few hours, daily, or with Claim now.</span></li>
+    <li><b>Your own sign-ins</b><span>GameBuddy uses the store sessions in your browser and never sees a password.</span></li>
+    <li><b>Nothing leaves your browser</b><span>No server and no data collected. The code is open on GitHub.</span></li>
+  </ul>
+
+  <aside class="bot">
+    <p><b>Running a Discord server?</b> The GameBuddy bot posts every new free game to a channel of your choice.</p>
+    <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1582770011070529660&amp;scope=bot+applications.commands&amp;permissions=150528">Add the bot to your server</a>
+  </aside>
+
+  <footer>
+    <a href="updated/">What's new</a>
+    <a href="https://github.com/SimpliAj/GameBuddy/releases/latest">Download the zip</a>
+    <a href="https://github.com/SimpliAj/GameBuddy/blob/main/privacypolicy.md">Privacy</a>
+    <a href="https://discord.gg/X5YKZBh9xV">Support server</a>
+    <span>Not affiliated with Valve, Epic Games or GOG.</span>
+  </footer>
+</div>
+<script>
+// Put the store for the visitor's browser first and name the browser on it.
+(async () => {
+  const ua = navigator.userAgent, chrome = document.getElementById('chrome'), firefox = document.getElementById('firefox');
+  if (/Firefox\//.test(ua)) { firefox.classList.add('main'); return; }
+  const name = (navigator.brave && await navigator.brave.isBrave()) ? 'Brave' : /OPR\//.test(ua) ? 'Opera' : /Vivaldi/.test(ua) ? 'Vivaldi' : /Edg\//.test(ua) ? null : /Chrome\//.test(ua) ? 'Chrome' : null;
+  chrome.classList.add('main');
+  chrome.querySelector('span').textContent = name ? `Add to ${name}` : 'Chrome Web Store';
+})();
+</script>
+</body>
+</html>
