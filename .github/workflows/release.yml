@@ -24,7 +24,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.TAG }}
 
@@ -48,7 +48,7 @@ jobs:
           node .github/scripts/cws.mjs "$(echo "$NAME" | tr A-Z a-z)-store-${TAG#v}.zip"
 
       - name: Keep the store zip
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: store-zip
           path: '*-store-*.zip'
