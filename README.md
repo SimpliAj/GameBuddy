@@ -8,7 +8,7 @@
 
 # GameBuddy
 
-GameBuddy is a browser extension for Chrome, Brave, Opera, Opera GX and other Chromium browsers that claims free games for you on **Steam**, **Epic Games** and **GOG**, shows what is free right now, and keeps an inventory of everything it got you, with how much you saved.
+GameBuddy is a browser extension for Chrome, Firefox, Brave, Opera, Opera GX and other Chromium browsers that claims free games for you on **Steam**, **Epic Games** and **GOG**, shows what is free right now, and keeps an inventory of everything it got you, with how much you saved.
 
 Formerly **SteamBuddy**. Version 2.0 adds Epic Games and GOG, a new popup, Discord posts and sync between computers.
 
@@ -34,6 +34,9 @@ Formerly **SteamBuddy**. Version 2.0 adds Epic Games and GOG, a new popup, Disco
 Install GameBuddy from the [Chrome Web Store](https://chromewebstore.google.com/detail/blndmimoddockojkaopkklogifpgjcjc). Updates arrive automatically.
 
 This works in Chrome, Brave, Opera, Opera GX, Vivaldi and other Chromium browsers. Opera asks once whether to allow extensions from the Chrome Web Store.
+
+### Firefox Add-ons
+Install GameBuddy for Firefox from [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/gamebuddy-free-games/). Updates arrive automatically.
 
 ### From this repository
 1. Download the zip from the [latest release](../../releases/latest) and unpack it, or clone this repository.
