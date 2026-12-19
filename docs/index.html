@@ -42,9 +42,13 @@ a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-ra
 .facts b { display: block; margin-bottom: .2rem; font: 700 1.45rem/1.1 'Barlow Condensed', sans-serif; }
 .facts span { color: var(--soft); }
 
-.bot { margin-top: 4rem; padding: 1.5rem 1.75rem; border-radius: 14px; background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; }
-.bot p { margin: 0; color: var(--soft); max-width: 40rem; }
-.bot b { color: var(--text); }
+.bot { margin-top: 5rem; padding-top: 3rem; border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr 1fr; gap: 2.5rem; align-items: center; }
+.bot h2 { margin: 0 0 .75rem; font: 700 clamp(2.2rem, 5vw, 3.2rem)/1 'Barlow Condensed', sans-serif; }
+.bot p { margin: 0 0 1.25rem; color: var(--soft); }
+.bot img { width: 100%; height: auto; border-radius: 12px; }
+.cmds { margin: 0 0 1.75rem; padding: 0; list-style: none; display: grid; gap: .6rem; color: var(--soft); }
+code { font-size: .9em; padding: .05em .35em; border-radius: 4px; background: var(--surface); color: var(--text); }
+@media (max-width: 52rem) { .bot { grid-template-columns: 1fr; } }
 
 footer { margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; }
 footer a { color: var(--muted); }
@@ -55,7 +59,7 @@ footer a { color: var(--muted); }
 <div class="page">
   <header class="top">
     <a class="brand" href="./"><img src="logo.svg" alt="">GameBuddy</a>
-    <nav><a href="updated/">What's new</a><a href="https://github.com/SimpliAj/GameBuddy">GitHub</a></nav>
+    <nav><a href="#discord">Discord bot</a><a href="updated/">What's new</a><a href="https://github.com/SimpliAj/GameBuddy">GitHub</a></nav>
   </header>
 
   <section class="hero">
@@ -77,10 +81,21 @@ footer a { color: var(--muted); }
     <li><b>Nothing leaves your browser</b><span>No server and no data collected. The code is open on GitHub.</span></li>
   </ul>
 
-  <aside class="bot">
-    <p><b>Running a Discord server?</b> The GameBuddy bot posts every new free game to a channel of your choice.</p>
-    <a class="btn" href="https://discord.com/oauth2/authorize?client_id=1582770011070529660&amp;scope=bot+applications.commands&amp;permissions=150528">Add the bot to your server</a>
-  </aside>
+  <section class="bot" id="discord">
+    <div>
+      <h2>GameBuddy for Discord</h2>
+      <p>The GameBuddy bot posts every new free game on Steam, Epic Games and GOG to a channel in your server, with its picture, the price it normally costs and a direct link to the store.</p>
+      <ul class="cmds">
+        <li><code>/setup</code> picks the channel. Run it once per store to give each store its own channel, and add a role to ping if you want one.</li>
+        <li><code>/stores</code> turns stores on or off.</li>
+        <li><code>/free</code> shows what is free right now. <code>/stats</code> shows how many games were found.</li>
+        <li><code>/stop</code> stops the posts.</li>
+      </ul>
+      <a class="btn main" href="https://discord.com/oauth2/authorize?client_id=1582770011070529660&amp;scope=bot+applications.commands&amp;permissions=150528">Add the bot to your server</a>
+      <p class="works">Free. Needs Manage Server to set up.</p>
+    </div>
+    <img src="bot-post.webp" width="630" height="440" alt="A GameBuddy post in Discord: Courier of the Dead, normally $6.99, free on Epic Games, with buttons to get it and to auto-claim it">
+  </section>
 
   <footer>
     <a href="updated/">What's new</a>
