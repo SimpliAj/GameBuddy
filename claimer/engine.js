@@ -57,6 +57,7 @@ const SETTING_DEFAULTS = {
   listOnly: false,
   steamMinReview: 0,
   discordWebhookUrl: '',
+  showWhatsNew: true,
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -753,7 +754,14 @@ async function runIfDue(isBrowserStart) {
   return isDue;
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+const WHATS_NEW_URL = 'https://gamebuddy.simpliaj.xyz/updated/';
+
+chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
+  const { version } = chrome.runtime.getManifest();
+  // Reloading an unpacked copy also counts as an update, with the same version.
+  if (reason === 'update' && previousVersion !== version && (await getSettings()).showWhatsNew) {
+    chrome.tabs.create({ url: `${WHATS_NEW_URL}?v=${version}` });
+  }
   updateSchedule();
   refreshFreeGames();
   chrome.storage.local.set({ claimRunning: 0 });

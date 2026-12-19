@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-repo="SimpliAj/GameBuddy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's new in GameBuddy</title>
+<meta name="description" content="Changes in each version of GameBuddy, the Chrome extension that claims free games on Steam, Epic Games and GOG.">
+<link rel="icon" href="../logo.svg">
+<style>
+@font-face { font-family: 'Barlow'; font-weight: 400; src: url('../fonts/barlow-400.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Barlow'; font-weight: 600; src: url('../fonts/barlow-600.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('../fonts/barlow-condensed-700.woff2') format('woff2'); font-display: swap; }
+:root {
+  --bg: #15171d; --surface: #1e222b; --line: #2c313c;
+  --text: #e9ebef; --muted: #8b93a1; --gold: #f2b33d; --green: #00f58f;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 17px/1.55 Barlow, system-ui, sans-serif; }
+a { color: var(--gold); text-underline-offset: 3px; }
+a:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 2px; }
+.page { max-width: 44rem; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.brand { display: flex; align-items: center; gap: .6rem; font: 700 1.5rem/1 'Barlow Condensed', sans-serif; color: var(--text); text-decoration: none; }
+.brand img { width: 2.25rem; height: 2.25rem; }
+
+.hero { margin: 4.5rem 0 3rem; }
+.hero p { margin: 0; color: var(--muted); font-size: 1.15rem; }
+.hero h1 { margin: .25rem 0 .5rem; font: 700 clamp(5.5rem, 22vw, 10.5rem)/.85 'Barlow Condensed', sans-serif; letter-spacing: -.02em; color: var(--gold); }
+.hero time { color: var(--muted); }
+
+.changes { border-top: 1px solid var(--line); }
+.changes ul { list-style: none; margin: 0; padding: 0; }
+.changes li { padding: 1rem 0; border-bottom: 1px solid var(--line); color: #c3c8d1; }
+.changes li b { color: var(--text); font-weight: 600; }
+.changes h4 { margin: 1.75rem 0 .25rem; font: 700 1.35rem/1.1 'Barlow Condensed', sans-serif; color: var(--muted); }
+.changes p { color: #c3c8d1; }
+code { font-size: .9em; padding: .05em .35em; border-radius: 4px; background: var(--surface); }
+
+h2 { margin: 4.5rem 0 1.25rem; font: 700 1.9rem/1 'Barlow Condensed', sans-serif; }
+.history { margin: 0; padding: 0; list-style: none; }
+.history > li { display: grid; grid-template-columns: 6.5rem 1fr; gap: 0 1.25rem; padding-bottom: 1.75rem; }
+.history h3 { margin: 0; font: 700 1.6rem/1.1 'Barlow Condensed', sans-serif; }
+.history time { display: block; color: var(--muted); font-size: .9rem; }
+.history h4 { margin: .6rem 0 .1rem; font-size: .95rem; color: var(--muted); }
+.history p { margin: .2rem 0; color: #c3c8d1; }
+.history h4:first-child { display: none; }
+.history ul { margin: .2rem 0 0; padding-left: 1.1rem; color: #c3c8d1; }
+.history ul li + li { margin-top: .3rem; }
+.history ul li::marker { color: var(--muted); }
+
+footer { margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .95rem; }
+footer p { margin: 0 0 .5rem; }
+@media (max-width: 34rem) {
+  .history > li { grid-template-columns: 1fr; }
+  .history time { margin-bottom: .2rem; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <a class="brand" href="https://chromewebstore.google.com/detail/blndmimoddockojkaopkklogifpgjcjc"><img src="../logo.svg" alt="">GameBuddy</a>
+
+  <header class="hero">
+    <p>GameBuddy was updated to</p>
+    <h1 id="version">&nbsp;</h1>
+    <time id="date"></time>
+  </header>
+
+  <div class="changes" id="changes"></div>
+
+  <section id="earlier" hidden>
+    <h2>Earlier versions</h2>
+    <ol class="history" id="history"></ol>
+  </section>
+
+  <footer>
+    <p>Questions or a bug? Ask in the <a href="https://discord.gg/X5YKZBh9xV">support server</a> or open an issue on <a href="https://github.com/SimpliAj/GameBuddy/issues">GitHub</a>.</p>
+    <p>GameBuddy is open source: <a href="https://github.com/SimpliAj/GameBuddy">see the code</a>.</p>
+  </footer>
+</div>
+<script src="notes.js"></script>
+</body>
+</html>
