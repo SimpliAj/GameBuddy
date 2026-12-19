@@ -24,14 +24,34 @@
   });
 
   // GOG renders its homepage client-side: give the giveaway section a moment.
-  async function giveawayTitle() {
+  // The section has no title, only a link to the game's page.
+  async function giveawayLink() {
     for (let i = 0; i < 10; i++) {
-      const section = document.querySelector('[id*="giveaway" i], [class*="giveaway" i]');
-      const heading = section?.querySelector('h1, h2, h3, [class*="title" i]');
-      if (heading?.textContent.trim()) return heading.textContent.trim();
+      const link = document.querySelector('#giveaway a[href*="/game/"]');
+      if (link) return new URL(link.href, location.origin);
       await W.sleep(500);
     }
     return null;
+  }
+
+  async function giveawayGame() {
+    const link = await giveawayLink();
+    if (!link) return null;
+    const game = { url: link.origin + link.pathname, title: '', image: '' };
+    try {
+      const doc = new DOMParser().parseFromString(await (await fetch(game.url, { credentials: 'include' })).text(), 'text/html');
+      const meta = (p) => doc.querySelector(`meta[property="${p}"]`)?.content?.trim() || '';
+      game.title = meta('og:title').replace(/\s*\|\s*GOG\.com$/i, '');
+      game.image = meta('og:image');
+    } catch (e) {
+      // the name from the link below will do
+    }
+    if (!game.title) {
+      const slug = link.pathname.split('/game/')[1] || '';
+      game.title = slug.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    }
+    if (!/^https:\/\/images[\w-]*\.gog-statics\.com\//.test(game.image)) game.image = '';
+    return game;
   }
 
   async function run(shouldClaim) {
@@ -39,9 +59,9 @@
     const results = [];
     const listed = [];
     try {
-      const found = await giveawayTitle();
-      const title = found || 'GOG giveaway';
-      const entry = { key: 'gog-giveaway', title, url: 'https://www.gog.com/en/' };
+      const game = await giveawayGame();
+      const found = game?.title || null;
+      const entry = { key: 'gog-giveaway', title: found || 'GOG giveaway', url: game?.url || 'https://www.gog.com/en/', image: game?.image || '' };
       const status = await fetch(`${location.origin}/giveaway/status`, JSON_REQ);
       if (status.status === 404) return;
       if (status.status === 401 || status.status === 403) {

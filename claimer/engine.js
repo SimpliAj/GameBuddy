@@ -451,7 +451,12 @@ async function recordResultsNow(platform, results, listed) {
     storeStatus: state.storeStatus,
   };
   await showClaimBadge(results.filter((r) => r.status === 'claimed').length);
-  if (listed) update.freeGames = { ...state.freeGames, [platform]: listed.map((g) => ({ ...g, platform, claimable: true })) };
+  if (listed) {
+    // Keep what the earlier list knew about the same game, like its end date.
+    const before = state.freeGames[platform] || [];
+    const merge = (g) => ({ ...before.find((b) => b.key === g.key), ...g, image: g.image || before.find((b) => b.key === g.key)?.image || '' });
+    update.freeGames = { ...state.freeGames, [platform]: listed.map((g) => ({ ...merge(g), platform, claimable: true })) };
+  }
   await chrome.storage.local.set(update);
 }
 
