@@ -10,6 +10,8 @@
 
 GameBuddy is a browser extension for Chrome, Firefox, Brave, Opera, Opera GX and other Chromium browsers that claims free games for you on **Steam**, **Epic Games** and **GOG**, shows what is free right now, and keeps an inventory of everything it got you, with how much you saved.
 
+**Website:** [gamebuddy.simpliaj.xyz](https://gamebuddy.simpliaj.xyz), with the install buttons for every browser.
+
 Formerly **SteamBuddy**. Version 2.0 adds Epic Games and GOG, a new popup, Discord posts and sync between computers.
 
 ## Features
