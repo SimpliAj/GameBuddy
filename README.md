@@ -47,6 +47,7 @@ Sign in to Steam, Epic Games and GOG in the same Chrome profile: GameBuddy claim
   - **Steam**: submits the game page's own free-license form, then checks the game shows as owned.
   - **Epic Games**: clicks **Get** and goes through the checkout. If Epic asks for a captcha or an age check, the tab comes to the front and waits for you.
   - **GOG**: claims the running giveaway. GOG signs you up for its marketing emails when you claim one; you can turn them off in your GOG account under Privacy & settings.
+- **Keep sign-ins alive** (optional, in Settings): every 6 hours the stores you claim on are opened in a background tab so your sign-in renews, and you are told once when a store has signed you out. Tick "Remember me" when you sign in. It cannot stop Epic from asking for two-factor confirmation again, Chrome clearing cookies on exit, or sign-outs after an IP change (VPN).
 - Games you own are remembered and skipped. A failed game is retried after about 20 hours, and each problem is reported only once.
 - Some free Steam DLC can only be claimed if you own the base game; GameBuddy shows **Needs base game** for those.
 

@@ -8,7 +8,7 @@
 const SYNCED_SETTINGS = [
   'autoClaimEnabled', 'autoClaimFrequency', 'autoClaimSteam', 'autoClaimEpic', 'autoClaimGog',
   'listOnly', 'steamMinReview', 'discordWebhookUrl', 'redirectEnabled', 'reviewBadgeEnabled',
-  'showWhatsNew',
+  'showWhatsNew', 'keepSignInsAlive',
 ];
 const SYNC_HISTORY_MAX = 150;
 const CHUNK_BYTES = 7800;

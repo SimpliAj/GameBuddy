@@ -44,6 +44,9 @@ const SOON_ALARM = 'claimSoon';
 const RETRY_AFTER_MS = 20 * 60 * 60 * 1000;
 const WORKER_TIMEOUT_MS = 3 * 60 * 1000;
 const HISTORY_MAX = 300;
+// Epic's account sign-in lasts about 8 hours unless a visit renews it.
+const KEEP_ALIVE_MINUTES = 360;
+const EPIC_ACCOUNT_URL = 'https://www.epicgames.com/account/personal';
 
 const FREQUENCY_MINUTES = { browser_start: 0, hourly: 60, every_6h: 360, every_12h: 720, daily: 1440 };
 const PLATFORM_NAMES = { steam: 'Steam', epic: 'Epic Games', gog: 'GOG' };
@@ -58,6 +61,7 @@ const SETTING_DEFAULTS = {
   steamMinReview: 0,
   discordWebhookUrl: '',
   showWhatsNew: true,
+  keepSignInsAlive: false,
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -376,13 +380,17 @@ function serialized(fn) {
   return writeChain;
 }
 
+// Resolves to the sign-in state recorded before this one.
 async function recordLogin(platform, loggedIn) {
-  if (loggedIn == null) return;
+  if (loggedIn == null) return undefined;
+  let before;
   await serialized(async () => {
     const { storeStatus = {} } = await chrome.storage.local.get('storeStatus');
+    before = storeStatus[platform]?.loggedIn;
     storeStatus[platform] = { ...(storeStatus[platform] || {}), loggedIn, checkedAt: Date.now() };
     await chrome.storage.local.set({ storeStatus });
   });
+  return before;
 }
 
 // Opens each store briefly in a background tab; its worker script reads
@@ -395,6 +403,59 @@ export async function checkLogins() {
   ]);
   const { storeStatus = {} } = await chrome.storage.local.get('storeStatus');
   return storeStatus;
+}
+
+// Loads a page in a background tab and resolves with the URL it ended on.
+async function visitPage(url, timeoutMs = 60000) {
+  const tab = await chrome.tabs.create({ url, active: false });
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = async () => {
+      if (done) return;
+      done = true;
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      clearTimeout(timer);
+      const finalUrl = (await chrome.tabs.get(tab.id).catch(() => null))?.url || '';
+      chrome.tabs.remove(tab.id).catch(() => {});
+      resolve(finalUrl);
+    };
+    // A few seconds after loading, so the page's own scripts can renew the session.
+    const onUpdated = (id, info) => { if (id === tab.id && info.status === 'complete') setTimeout(finish, 3000); };
+    const timer = setTimeout(finish, timeoutMs);
+    chrome.tabs.onUpdated.addListener(onUpdated);
+  });
+}
+
+// Signed in lands on an account page (now on accounts.epicgames.com), signed
+// out on a login page. Anything else, like a captcha, stays unknown.
+function epicSignedIn(url) {
+  let path;
+  try { path = new URL(url).pathname; } catch (e) { return null; }
+  if (/login/i.test(path)) return false;
+  return /\/account\//.test(path) ? true : null;
+}
+
+// Visiting a store renews its short sign-in from the long "Remember me" one.
+// Steam and GOG use their login workers; Epic's store header can say signed in
+// after the account session has ended, so its account page is checked instead.
+async function keepSignInsAlive() {
+  const settings = await getSettings();
+  await chrome.storage.local.set({ lastKeepAliveAt: Date.now() });
+  const { storeStatus = {} } = await chrome.storage.local.get('storeStatus');
+  const visits = [];
+  if (settings.autoClaimSteam) visits.push(runWorker(STEAM_WORKER_URL, { platform: 'steam', mode: 'login' }));
+  if (settings.autoClaimGog) visits.push(runWorker(GOG_WORKER_URL, { platform: 'gog', mode: 'login' }));
+  if (settings.autoClaimEpic) {
+    visits.push(visitPage(EPIC_ACCOUNT_URL).then((url) => recordLogin('epic', epicSignedIn(url))));
+  }
+  await Promise.all(visits);
+  const { storeStatus: after = {} } = await chrome.storage.local.get('storeStatus');
+  // Warn once per sign-out, not on every visit.
+  const lost = ['steam', 'epic', 'gog'].filter((p) => after[p]?.loggedIn === false && storeStatus[p]?.loggedIn !== false);
+  if (!lost.length) return;
+  const names = lost.map((p) => PLATFORM_NAMES[p]);
+  notify('Sign-in needed', `${names.join(', ')} signed you out. Sign in again so free games can be claimed.`, true);
+  if (settings.discordWebhookUrl) await sendDiscord(settings.discordWebhookUrl, attentionMessage([], names));
 }
 
 async function showClaimBadge(newClaims) {
@@ -745,6 +806,9 @@ async function onTick() {
     const { freeGames } = await chrome.storage.local.get('freeGames');
     if (!freeGames?.updatedAt || Date.now() - freeGames.updatedAt > 25 * 60000) await refreshFreeGames();
   }
+  const { keepSignInsAlive: keepAlive } = await getSettings();
+  const { lastKeepAliveAt = 0 } = await chrome.storage.local.get('lastKeepAliveAt');
+  if (keepAlive && !running && Date.now() - lastKeepAliveAt >= KEEP_ALIVE_MINUTES * 60000) await keepSignInsAlive();
 }
 
 // Due when the chosen interval has passed since the last run; checked every
