@@ -1,0 +1,7 @@
+{
+  "categories": ["games-entertainment"],
+  "summary": { "en-US": "Claims free games for you on Steam, Epic Games and GOG, shows what is free right now and keeps an inventory with how much you saved." },
+  "homepage": { "en-US": "https://github.com/SimpliAj/GameBuddy" },
+  "support_url": { "en-US": "https://github.com/SimpliAj/GameBuddy/issues" },
+  "version": { "license": "all-rights-reserved" }
+}

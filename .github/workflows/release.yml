@@ -1,6 +1,7 @@
 # On every published GitHub release: build the zips, attach the one for "Load unpacked" to the release,
-# upload the other one to the Chrome Web Store and submit it for review.
-# Needs the repo secret CWS_SERVICE_ACCOUNT and the repo variable CWS_PUBLISHER_ID; without them it stops after the zips.
+# submit the store zip to the Chrome Web Store and the Firefox zip to addons.mozilla.org.
+# Chrome needs the secret CWS_SERVICE_ACCOUNT and the variable CWS_PUBLISHER_ID, Firefox the secrets
+# AMO_JWT_ISSUER and AMO_JWT_SECRET. A store without them is skipped with a warning.
 name: Release
 
 on:
@@ -11,8 +12,13 @@ on:
       tag:
         description: Release tag to build again, e.g. v2.0.4
         required: true
+      stores:
+        description: Where to submit
+        type: choice
+        options: [all, chrome, firefox, none]
+        default: all
       replace_pending:
-        description: Cancel a version that is still in review and submit this one instead
+        description: Chrome - cancel a version that is still in review and submit this one instead
         type: boolean
         default: false
 
@@ -21,8 +27,10 @@ permissions:
 
 env:
   NAME: GameBuddy
+  FIREFOX_NAME: "GameBuddy: Free Games on Steam, Epic & GOG"
   CWS_EXTENSION_ID: blndmimoddockojkaopkklogifpgjcjc
   TAG: ${{ github.event.release.tag_name || inputs.tag }}
+  STORES: ${{ inputs.stores || 'all' }}
 
 jobs:
   release:
@@ -40,7 +48,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "$TAG" "$NAME-${TAG#v}.zip" --clobber
 
-      - name: Upload to the Chrome Web Store and submit for review
+      - name: Chrome Web Store - upload and submit for review
+        if: env.STORES == 'all' || env.STORES == 'chrome'
         env:
           CWS_SERVICE_ACCOUNT: ${{ secrets.CWS_SERVICE_ACCOUNT }}
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
@@ -52,8 +61,25 @@ jobs:
           fi
           node .github/scripts/cws.mjs "$(echo "$NAME" | tr A-Z a-z)-store-${TAG#v}.zip"
 
-      - name: Keep the store zip
+      - name: Firefox Add-ons - upload and submit for review
+        if: env.STORES == 'all' || env.STORES == 'firefox'
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
+            echo "::warning::AMO_JWT_ISSUER or AMO_JWT_SECRET is not set, nothing was sent to Firefox Add-ons."
+            exit 0
+          fi
+          mkdir firefox && cd firefox && unzip -q "../$(echo "$NAME" | tr A-Z a-z)-firefox-${TAG#v}.zip"
+          # The metadata is only used the first time, when the listing is created.
+          npx --yes web-ext@8 sign --channel listed --api-key "$AMO_JWT_ISSUER" --api-secret "$AMO_JWT_SECRET" \
+            --amo-metadata ../.github/amo-metadata.json --approval-timeout 0
+
+      - name: Keep the store zips
         uses: actions/upload-artifact@v7
         with:
-          name: store-zip
-          path: '*-store-*.zip'
+          name: store-zips
+          path: |
+            *-store-*.zip
+            *-firefox-*.zip
