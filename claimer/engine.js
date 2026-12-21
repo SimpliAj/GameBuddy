@@ -491,6 +491,18 @@ async function recordResultsNow(platform, results, listed) {
       state.claimAttempts[attemptKey] = now;
       if (r.note) state.claimNotes[attemptKey] = r.note;
     }
+    // A claim saved while the giveaway's name was unknown gets it once the store tells us.
+    if (platform === 'gog' && (r.status === 'claimed' || r.status === 'owned') && !r.key.startsWith('gog-giveaway')) {
+      const placeholder = state.claimHistory.find((h) => h.platform === 'gog' && h.key?.startsWith('gog-giveaway') && now - h.at < 14 * 86400000);
+      if (placeholder) {
+        const meta = (state.freeGames.gog || []).find((g) => g.key === r.key) || {};
+        Object.assign(placeholder, {
+          key: r.key, title: r.title, url: r.url, image: r.image || meta.image || placeholder.image || '',
+          kind: meta.kind || placeholder.kind || '', priceCents: meta.priceCents || placeholder.priceCents || 0, currency: meta.currency || placeholder.currency || '',
+        });
+        if (r.status === 'claimed') continue;
+      }
+    }
     if (r.status === 'claimed') {
       const meta = (state.freeGames[platform] || []).find((g) => g.key === r.key) || {};
       state.claimHistory.unshift({

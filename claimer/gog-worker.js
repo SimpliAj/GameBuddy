@@ -31,6 +31,14 @@
       if (link) return new URL(link.href, location.origin);
       await W.sleep(500);
     }
+    // A background tab may never render the section: the page as served has it too.
+    try {
+      const html = await (await fetch(location.href, { credentials: 'include' })).text();
+      const link = new DOMParser().parseFromString(html, 'text/html').querySelector('#giveaway a[href*="/game/"]');
+      if (link) return new URL(link.getAttribute('href'), location.origin);
+    } catch (e) {
+      // no giveaway link then
+    }
     return null;
   }
 

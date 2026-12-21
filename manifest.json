@@ -3,7 +3,7 @@
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAr27KGiuCip2NbVlOaBeesdhNt22m8wwKnPJLnUEfw3eWgM6KnYuZBmpiomRSp96Tgt6QUyme908N0RsJGZgitkl2judCc+HK7lmZ3mrF+CbFTMAlDYedFR6xyYdekx/UTUEytVOdF0iuwPLYLIfa4MF30K1SLVtWxDSqksed2IPOVvvYkOxn0AtNstWKfYtArfWvquUWM9LMRkYyM/2LnlqfrwvKEwVOq4mZl1k4JJsmtS90A1W9FgbmlsyvQQxT057CQum8lhW+1ursZim4cWZPotVtjmMHLgFJSDi942+lri1m0ryCmRt9FS0yvzZODGnrFRMqpIhn1BHcJrzsCQIDAQAB",
   "name": "GameBuddy: Claim Free Games on Steam, Epic & GOG",
   "short_name": "GameBuddy",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "description": "Auto-claim free games on Steam, Epic Games and GOG. See what's free now, what you claimed and how much money you saved.",
   "permissions": [
     "scripting",
