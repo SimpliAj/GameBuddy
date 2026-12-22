@@ -100,6 +100,7 @@ jobs:
         env:
           AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
           AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -z "$AMO_JWT_ISSUER" ] || [ -z "$AMO_JWT_SECRET" ]; then
             echo "::warning::AMO_JWT_ISSUER or AMO_JWT_SECRET is not set, nothing was sent to Firefox Add-ons."
@@ -113,6 +114,8 @@ jobs:
             exit 1
           fi
           mkdir firefox && cd firefox && unzip -q "../$(echo "$NAME" | tr A-Z a-z)-firefox-${TAG#v}.zip"
-          # The metadata is only used the first time, when the listing is created.
-          npx --yes web-ext@10.10.0 sign --channel listed --amo-metadata ../.github/amo-metadata.json --approval-timeout 0
+          # The listing metadata is sent with every version; the release notes go in as the version's notes.
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json body -q .body > ../notes.md || : > ../notes.md
+          python3 ../.github/scripts/amo-notes.py ../.github/amo-metadata.json ../notes.md > ../amo.json
+          npx --yes web-ext@10.10.0 sign --channel listed --amo-metadata ../amo.json --approval-timeout 0
 
