@@ -25,7 +25,7 @@ firefox_manifest['background'] = {'scripts': [manifest['background']['service_wo
 firefox_manifest['browser_specific_settings'] = {'gecko': {
     'id': f'{name.lower()}@simpliaj.xyz', 'strict_min_version': '140.0',
     'data_collection_permissions': {'required': ['none']},
-}}
+}, 'gecko_android': {'strict_min_version': '142.0'}}  # data_collection_permissions arrived in Firefox for Android 142
 github_zip, store_zip, firefox_zip = f'{name}-{version}.zip', f'{name.lower()}-store-{version}.zip', f'{name.lower()}-firefox-{version}.zip'
 with zipfile.ZipFile(github_zip, 'w', zipfile.ZIP_DEFLATED) as g, zipfile.ZipFile(store_zip, 'w', zipfile.ZIP_DEFLATED) as s, \
         zipfile.ZipFile(firefox_zip, 'w', zipfile.ZIP_DEFLATED) as x:
